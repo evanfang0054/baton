@@ -24,6 +24,7 @@ import type {
 } from '@baton/protocol'
 import { randomUUID } from 'node:crypto'
 import { createDigestService, type DigestServiceDeps } from '../automation/digest.js'
+import { createAutoSignService } from '../acceptance/auto-sign-service.js'
 import { getAcceptanceResponse, type AcceptanceResponse } from '../acceptance/report-service.js'
 import { createDigestScheduler, createTimeoutSchedule } from '../automation/scheduler.js'
 import { createAutomationService } from '../automation/service.js'
@@ -558,6 +559,14 @@ export function createRuntime(deps: RuntimeDeps) {
   digestDeps.actions = actions
   digestDeps.failures = failures
 
+  const autoSign = createAutoSignService({
+    db: deps.db,
+    config: deps.config,
+    now,
+    killSwitch: () => automationState.isKillSwitchOn(),
+    ...(deps.logger ? { logger: deps.logger } : {}),
+  })
+
   const supervisor = createSupervisorService({
     db: deps.db,
     eventStore,
@@ -587,6 +596,9 @@ export function createRuntime(deps: RuntimeDeps) {
     artifacts: () => artifactServiceHolder.value,
     drawings: () => drawingServiceHolder.value,
     remindAttention,
+    evaluateAutoAcceptance: (taskId, reviewId) => {
+      autoSign.evaluate(taskId, reviewId)
+    },
     loadPolicy: (workspaceId) => loadWorkspacePolicy(deps.db, deps.config, workspaceId),
     requireMandate: (taskId, action, strength) => requireMandate(taskId, action, strength),
     ...(deps.supervisorEngine ? { engine: deps.supervisorEngine } : {}),

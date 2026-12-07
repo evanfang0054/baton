@@ -27,6 +27,7 @@ describe('DiffViewer', () => {
       capturedAt: 1,
       baseRef: 'HEAD',
       truncated: true,
+      captureFailed: false,
       files: [
         {
           path: 'a.txt',
@@ -60,6 +61,7 @@ describe('DiffViewer', () => {
       capturedAt: 1,
       baseRef: 'HEAD',
       truncated: false,
+      captureFailed: false,
       files: [
         {
           path: 'b.txt',

@@ -21,7 +21,12 @@ afterEach(() => {
 
 function setup(
   engine: SupervisorEngine,
-  options: { trusted?: boolean; killSwitch?: boolean; allowWorkspaceCanvas?: boolean } = {},
+  options: {
+    trusted?: boolean
+    killSwitch?: boolean
+    allowWorkspaceCanvas?: boolean
+    evaluateAutoAcceptance?: (taskId: string, reviewId: string) => void
+  } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'baton-svc-'))
   dirs.push(root)
@@ -99,6 +104,9 @@ function setup(
     workspacesRoot: root,
     killSwitch: () => options.killSwitch === true,
     allowWorkspaceCanvas: options.allowWorkspaceCanvas !== false,
+    ...(options.evaluateAutoAcceptance
+      ? { evaluateAutoAcceptance: options.evaluateAutoAcceptance }
+      : {}),
     engine,
     now: () => 10,
     newId: () => `id-${++sequence}`,
@@ -681,16 +689,19 @@ describe('supervisor service', () => {
         throw new Error('unused')
       },
     }
+    const evaluated: Array<{ taskId: string; reviewId: string }> = []
     const { database, seeded, service, transitions, frames } = setup(engine, {
       trusted: true,
+      evaluateAutoAcceptance: (taskId, reviewId) => evaluated.push({ taskId, reviewId }),
     })
     const targetOrigin = seedSupervisorReview(database, seeded)
     const verifierTaskId = seedVerifierTask(database, seeded, targetOrigin, 'PASS')
 
     service.observeTask({ taskId: verifierTaskId, status: 'review', waitingReason: null })
 
-    // 只关闭验收员任务，不替老板通过目标任务。
+    // 只关闭验收员任务，不替老板通过目标任务；dry-run 决策仍会写。
     expect(transitions.map((entry) => entry.taskId)).toEqual([verifierTaskId])
+    expect(evaluated).toEqual([{ taskId: seeded.taskId, reviewId: expect.any(String) }])
     const audit = database.raw
       .prepare("select action from audit where action = 'supervisor.review.recommend'")
       .get() as { action: string } | undefined
@@ -766,8 +777,10 @@ describe('supervisor service', () => {
         throw new Error('unused')
       },
     }
+    const evaluated: Array<{ taskId: string; reviewId: string }> = []
     const { database, seeded, service, transitions } = setup(engine, {
       trusted: true,
+      evaluateAutoAcceptance: (taskId, reviewId) => evaluated.push({ taskId, reviewId }),
     })
     const targetOrigin = seedSupervisorReview(database, seeded)
     const verifierTaskId = seedVerifierTask(database, seeded, targetOrigin, 'FAIL')
@@ -775,6 +788,7 @@ describe('supervisor service', () => {
     service.observeTask({ taskId: verifierTaskId, status: 'review', waitingReason: null })
 
     expect(transitions.map((entry) => entry.taskId)).toEqual([verifierTaskId])
+    expect(evaluated).toEqual([{ taskId: seeded.taskId, reviewId: expect.any(String) }])
     expect(
       database.raw
         .prepare("select count(*) as n from audit where action = 'supervisor.review.accept'")
