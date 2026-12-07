@@ -246,7 +246,9 @@ export function SupervisorPanel({
           onOpenTask={openTask}
           onOpenDrawing={openDrawing}
           onApplyProposal={applyProposal}
-          onReopenTask={(taskId) => void send({ type: 'task.reopen', payload: { taskId } })}
+          onReopenTask={async (taskId) => {
+            await send({ type: 'task.reopen', payload: { taskId } })
+          }}
         />
       ) : null}
       {workspaceId && history.data ? (

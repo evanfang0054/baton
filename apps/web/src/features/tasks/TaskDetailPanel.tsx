@@ -34,6 +34,10 @@ import { WorktreeCard } from './WorktreeCard'
 import { sessionStatusLabel } from './labels'
 import { latestBlockedOutcome } from './transcript-model'
 
+const SESSION_SELECT_CLASS =
+  'h-8 min-w-0 flex-1 rounded-lg border border-separator bg-background px-2 ' +
+  'text-xs text-foreground'
+
 export function TaskDetailPanel({ mobile = false }: { mobile?: boolean }) {
   const activeWorkspaceId = useAppStore((state) => state.activeWorkspaceId)
   const activeTaskId = useAppStore((state) => state.activeTaskId)
@@ -413,13 +417,7 @@ function DetailContent({
 
           {task.status === 'review' ? (
             detail.review ? (
-              <ReviewCard
-                review={detail.review}
-                acceptance={acceptanceSummary}
-                contextNodes={contextNodes}
-                onDone={onDone}
-                readOnly
-              />
+              <ReviewCard review={detail.review} acceptance={acceptanceSummary} />
             ) : (
               <p className="shrink-0 text-sm text-muted">等待验收记录同步…</p>
             )
@@ -458,7 +456,7 @@ function DetailContent({
               aria-label="会话"
               value={activeSessionId ?? ''}
               onChange={(event) => onSelectSession(event.target.value)}
-              className="h-8 min-w-0 flex-1 rounded-lg border border-separator bg-background px-2 text-xs text-foreground"
+              className={SESSION_SELECT_CLASS}
               disabled={detail.sessions.length === 0}
             >
               {detail.sessions.length === 0 ? <option value="">暂无会话</option> : null}

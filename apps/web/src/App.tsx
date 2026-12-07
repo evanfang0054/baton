@@ -626,7 +626,7 @@ function AppShell() {
                   })
                 }
                 onOpenAnnotations={openAnnotations}
-                onOpenAcceptance={() => {
+                onOpenDeliveryAcceptance={() => {
                   if (activeDeliveryId) {
                     setOverlay({ kind: 'acceptance', deliveryId: activeDeliveryId })
                   }

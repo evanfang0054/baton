@@ -8,6 +8,7 @@ const MAX_VISIBLE = 5
 export function SupervisorDigestActions({
   items,
   autoAccepted = [],
+  autoAcceptedTotal,
   actionsEnabled = true,
   onOpenTask,
   onApplyProposal,
@@ -15,13 +16,15 @@ export function SupervisorDigestActions({
 }: {
   items: AttentionItem[]
   autoAccepted?: DigestAutoAcceptedRef[]
+  autoAcceptedTotal?: number
   actionsEnabled?: boolean
   onOpenTask?: (taskId: string) => void
   onApplyProposal?: (proposalId: string) => Promise<boolean> | boolean | void
-  onReopenTask?: (taskId: string) => void
+  onReopenTask?: (taskId: string) => Promise<void> | void
 }) {
   const [applied, setApplied] = useState<Set<string>>(() => new Set())
   const [revoked, setRevoked] = useState<Set<string>>(() => new Set())
+  const [revokeError, setRevokeError] = useState<string | null>(null)
   if (items.length === 0 && autoAccepted.length === 0) return null
   const visible = items.slice(0, MAX_VISIBLE)
   const hidden = items.length - visible.length
@@ -32,9 +35,14 @@ export function SupervisorDigestActions({
     setApplied((previous) => new Set(previous).add(proposalId))
   }
 
-  const revoke = (taskId: string) => {
-    onReopenTask?.(taskId)
-    setRevoked((previous) => new Set(previous).add(taskId))
+  const revoke = async (taskId: string) => {
+    setRevokeError(null)
+    try {
+      await onReopenTask?.(taskId)
+      setRevoked((previous) => new Set(previous).add(taskId))
+    } catch {
+      setRevokeError('撤回失败，任务状态未变更，请重试。')
+    }
   }
 
   return (
@@ -86,26 +94,35 @@ export function SupervisorDigestActions({
           className="flex flex-col gap-1 rounded-lg border border-separator bg-default/30 p-2"
         >
           <p className="px-1 text-xs text-muted">
-            本轮自动通过 {autoAccepted.length} 件，可随时撤回。
+            本轮自动通过 {autoAcceptedTotal ?? autoAccepted.length} 件，可随时撤回。
           </p>
-          {autoAccepted.map((item) => (
-            <div key={item.reviewId} className="flex flex-col gap-1 rounded-md px-1 py-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-medium text-foreground">{item.title}</span>
-                {!actionsEnabled ? null : (
-                  <Button
-                    variant="tertiary"
-                    size="sm"
-                    isDisabled={revoked.has(item.taskId)}
-                    onPress={() => revoke(item.taskId)}
-                  >
-                    {revoked.has(item.taskId) ? '已撤回' : '撤回'}
-                  </Button>
-                )}
+          {revokeError ? (
+            <p role="alert" className="px-1 text-xs text-danger">
+              {revokeError}
+            </p>
+          ) : null}
+          {autoAccepted.map((item) => {
+            const reopened = item.taskStatus !== undefined && item.taskStatus !== 'done'
+            const done = revoked.has(item.taskId) || reopened
+            return (
+              <div key={item.reviewId} className="flex flex-col gap-1 rounded-md px-1 py-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs font-medium text-foreground">{item.title}</span>
+                  {!actionsEnabled ? null : (
+                    <Button
+                      variant="tertiary"
+                      size="sm"
+                      isDisabled={done}
+                      onPress={() => void revoke(item.taskId)}
+                    >
+                      {done ? '已撤回' : '撤回'}
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-muted">{item.reasonSummary}</p>
               </div>
-              <p className="text-xs text-muted">{item.reasonSummary}</p>
-            </div>
-          ))}
+            )
+          })}
         </section>
       ) : null}
     </>

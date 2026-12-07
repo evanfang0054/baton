@@ -15,6 +15,23 @@ import {
 
 export type ResultChipTone = 'success' | 'danger' | 'warning' | 'neutral'
 
+export const RESULT_TONE_TEXT_CLASS: Record<ResultChipTone, string> = {
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-danger',
+  neutral: 'text-muted',
+}
+
+export type ReviewOutcome = 'auto_approved' | 'approved' | 'rejected' | 'pending'
+
+export function reviewOutcome(review: Pick<ReviewView, 'verdict' | 'autoDecision'>): ReviewOutcome {
+  if (review.verdict === 'approved') {
+    return review.autoDecision?.decision === 'auto_approve' ? 'auto_approved' : 'approved'
+  }
+  if (review.verdict === 'rejected') return 'rejected'
+  return 'pending'
+}
+
 export interface ResultCardChip {
   label: string
   tone: ResultChipTone
@@ -54,7 +71,7 @@ function verificationChip(review: ReviewView): ResultCardChip {
   return { label: `校验 exit ${review.verifyExitCode}`, tone: 'danger' }
 }
 
-function acceptanceChip(acceptance: TaskAcceptanceSummary | null): ResultCardChip {
+export function acceptanceChip(acceptance: TaskAcceptanceSummary | null): ResultCardChip {
   if (!acceptance || acceptance.counts.total === 0) {
     return { label: '无验收项', tone: 'warning' }
   }
@@ -129,18 +146,21 @@ export function buildAcceptanceResultCardModel(input: {
   acceptance: TaskAcceptanceSummary | null
 }): AcceptanceResultCardModel {
   const { task, review, acceptance } = input
-  const statusLabel =
-    review.verdict === 'approved'
-      ? review.decidedBy === 'auto'
-        ? '自动通过'
-        : '已通过'
-      : review.verdict === 'rejected'
-        ? '已打回'
-        : task.status === 'review'
-          ? '待你验收'
-          : '验收中'
-  const statusTone =
-    review.verdict === 'approved' ? 'success' : review.verdict === 'rejected' ? 'danger' : 'warning'
+  const outcome = reviewOutcome(review)
+  const statusLabel = {
+    auto_approved: '自动通过',
+    approved: '已通过',
+    rejected: '已打回',
+    pending: task.status === 'review' ? '待你验收' : '验收中',
+  }[outcome]
+  const statusTone = (
+    {
+      auto_approved: 'success',
+      approved: 'success',
+      rejected: 'danger',
+      pending: 'warning',
+    } satisfies Record<ReviewOutcome, ResultChipTone>
+  )[outcome]
   const evaluating =
     review.verdict === null && review.autoDecision === null && review.preliminaryVerdict === null
   // 旧 review 可能没有 autoDecision/preliminary；不能因此堵住人的唯一出口。

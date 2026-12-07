@@ -147,8 +147,10 @@ describe('SupervisorPanel', () => {
                   reviewId: 'r2',
                   decidedAt: 1,
                   reasonSummary: '全部闸门通过',
+                  taskStatus: 'done',
                 },
               ],
+              autoAcceptedTotal: 3,
             },
           },
           status: 'ok',
@@ -163,6 +165,7 @@ describe('SupervisorPanel', () => {
     expect(await screen.findByText(/本轮汇报 · 11\/24 10:00/)).toBeVisible()
     expect(screen.getByText('登录页修复')).toBeVisible()
     expect(screen.getByText('自动通过任务')).toBeVisible()
+    expect(screen.getByText(/本轮自动通过 3 件/)).toBeVisible()
     expect(screen.queryByRole('heading', { name: '本轮汇报' })).toBeNull()
     expect(screen.queryByRole('button', { name: '生成汇报' })).toBeNull()
     expect(screen.queryByRole('button', { name: '历史' })).toBeNull()

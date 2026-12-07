@@ -84,7 +84,7 @@ export function SupervisorMessageList({
   onOpenTask?: (taskId: string) => void
   onOpenDrawing?: (deliveryId: string, artifactId: string) => void
   onApplyProposal?: (proposalId: string) => Promise<boolean> | boolean | void
-  onReopenTask?: (taskId: string) => void
+  onReopenTask?: (taskId: string) => Promise<void> | void
 }) {
   const logRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)

@@ -7,7 +7,7 @@ export interface CanvasActions {
   updateContent: (id: string, content: string) => void
   updateGroupCollapsed: (id: string, collapsed: boolean) => void
   openTask: (taskId: string) => void
-  openAcceptance: (taskId: string) => void
+  openTaskAcceptance: (taskId: string) => void
 }
 
 const noop = () => {}
@@ -19,7 +19,7 @@ const CanvasActionsContext = createContext<CanvasActions>({
   updateContent: noop,
   updateGroupCollapsed: noop,
   openTask: noop,
-  openAcceptance: noop,
+  openTaskAcceptance: noop,
 })
 
 export function CanvasActionsProvider({

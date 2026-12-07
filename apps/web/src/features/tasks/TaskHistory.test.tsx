@@ -51,7 +51,17 @@ describe('TaskHistory', () => {
           preliminaryReason: null,
           preliminaryAt: null,
           decidedBy: 'auto',
-          autoDecision: null,
+          autoDecision: {
+            decision: 'auto_approve',
+            gate: 'verifier',
+            reasons: [],
+            evaluatedAt: 4,
+            policyVersion: 'v1',
+            contractId: 'c1',
+            contractVersion: 1,
+            contractRevision: 0,
+            reportHash: 'h1',
+          },
         },
       ],
     })

@@ -66,7 +66,7 @@ function renderCanvas(input: DeliveryDetail, onCancelDelivery = vi.fn()) {
       onOpenAnnotations={() => {}}
       onCreateDrawing={() => {}}
       onAnnotationsChanged={() => {}}
-      onOpenAcceptance={() => {}}
+      onOpenDeliveryAcceptance={() => {}}
       onCancelDelivery={onCancelDelivery}
     />,
   )

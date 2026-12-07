@@ -154,11 +154,35 @@ describe('buildAcceptanceResultCardModel', () => {
   it('renders decided auto approval without actions', () => {
     const model = buildAcceptanceResultCardModel({
       task: { ...task, status: 'done' },
-      review: review({ verdict: 'approved', decidedBy: 'auto', decidedAt: 2 }),
+      review: review({
+        verdict: 'approved',
+        decidedBy: 'auto',
+        decidedAt: 2,
+        autoDecision: {
+          decision: 'auto_approve',
+          gate: 'verifier',
+          reasons: [],
+          evaluatedAt: 2,
+          policyVersion: 'v1',
+          contractId: 'c1',
+          contractVersion: 1,
+          contractRevision: 0,
+          reportHash: 'h1',
+        },
+      }),
       acceptance: acceptance(),
     })
     expect(model.statusLabel).toBe('自动通过')
     expect(model.canDecide).toBe(false)
     expect(model.resultLine).toBe('验收已通过')
+  })
+
+  it('does not treat delivery auto gates as auto acceptance', () => {
+    const model = buildAcceptanceResultCardModel({
+      task: { ...task, status: 'done' },
+      review: review({ verdict: 'approved', decidedBy: 'auto', decidedAt: 2, autoDecision: null }),
+      acceptance: acceptance(),
+    })
+    expect(model.statusLabel).toBe('已通过')
   })
 })

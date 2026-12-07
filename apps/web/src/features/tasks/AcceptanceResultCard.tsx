@@ -16,6 +16,13 @@ const toneClass: Record<ResultChipTone, string> = {
   neutral: 'border-separator bg-surface-secondary text-muted',
 }
 
+const statusBadgeClass =
+  'inline-flex shrink-0 items-center self-start rounded-full border px-2.5 py-1 text-xs font-medium'
+const chipClass = 'inline-flex items-center rounded-full border px-2.5 py-1 text-xs'
+const riskBoxClass =
+  'flex flex-col gap-1 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs ' +
+  'text-warning'
+
 export function AcceptanceResultCard({
   task,
   review,
@@ -103,14 +110,12 @@ export function AcceptanceResultCard({
   return (
     <section
       aria-label={`验收成果 ${model.title}`}
-      className={`flex flex-col gap-3 rounded-xl border border-separator bg-surface p-4 ${
+      className={`flex flex-col gap-3 rounded-lg border border-accent bg-surface p-4 ${
         compact ? '' : 'shadow-surface'
       }`}
     >
       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-        <span
-          className={`inline-flex shrink-0 items-center self-start rounded-full border px-2.5 py-1 text-xs font-medium ${toneClass[model.statusTone]}`}
-        >
+        <span className={`${statusBadgeClass} ${toneClass[model.statusTone]}`}>
           {model.statusLabel}
         </span>
         <p className="min-w-0 text-left text-xs text-muted sm:text-right">
@@ -127,17 +132,14 @@ export function AcceptanceResultCard({
 
       <div className="flex flex-wrap gap-2">
         {model.chips.map((chip) => (
-          <span
-            key={chip.label}
-            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs ${toneClass[chip.tone]}`}
-          >
+          <span key={chip.label} className={`${chipClass} ${toneClass[chip.tone]}`}>
             {chip.label}
           </span>
         ))}
       </div>
 
       {model.riskLines.length > 0 ? (
-        <div className="flex flex-col gap-1 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+        <div className={riskBoxClass}>
           {model.riskLines.map((line) => (
             <p key={line}>{line}</p>
           ))}

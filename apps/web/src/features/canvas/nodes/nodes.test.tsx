@@ -58,7 +58,7 @@ function actions(overrides: Partial<CanvasActions> = {}): CanvasActions {
     updateContent: vi.fn(),
     updateGroupCollapsed: vi.fn(),
     openTask: vi.fn(),
-    openAcceptance: vi.fn(),
+    openTaskAcceptance: vi.fn(),
     ...overrides,
   }
 }
@@ -197,9 +197,9 @@ describe('canvas nodes', () => {
       type: 'review',
       data: { taskId: 't1' },
     }
-    const openAcceptance = vi.fn()
+    const openTaskAcceptance = vi.fn()
     renderNode(<ReviewCardNode {...props(node, { task, review, childCount: undefined })} />, {
-      openAcceptance,
+      openTaskAcceptance,
     })
     expect(screen.getByText('待你验收')).toBeInTheDocument()
     expect(screen.getByText('校验通过 · 等待验收项')).toBeInTheDocument()
@@ -207,9 +207,9 @@ describe('canvas nodes', () => {
     expect(screen.getByText('无验收项')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '通过' })).not.toBeInTheDocument()
     screen.getByRole('button', { name: '验收任务 登录页重构' }).click()
-    expect(openAcceptance).toHaveBeenCalledWith('t1')
+    expect(openTaskAcceptance).toHaveBeenCalledWith('t1')
     screen.getByRole('button', { name: '验收' }).click()
-    expect(openAcceptance).toHaveBeenCalledTimes(2)
+    expect(openTaskAcceptance).toHaveBeenCalledTimes(2)
   })
 })
 
