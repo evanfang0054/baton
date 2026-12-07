@@ -19,6 +19,7 @@ function summary(overrides: Partial<AutomationSummary> = {}): AutomationSummary 
         maxAutoApprovalsPerTask: 10,
       },
       autonomy: { mode: 'observe', autoRetry: 'off', attentionReminder: 'observe' },
+      autoAcceptance: { enabled: false },
     },
     policyVersion: 'abc123abc123',
     killSwitch: false,
@@ -80,6 +81,7 @@ describe('AutomationStatus', () => {
               maxAutoApprovalsPerTask: 10,
             },
             autonomy: { mode: 'observe', autoRetry: 'off', attentionReminder: 'observe' },
+            autoAcceptance: { enabled: false },
           },
         })}
         onPause={() => {}}

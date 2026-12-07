@@ -1,5 +1,10 @@
 import { attentionFor, buildAttentionItems, buildDigest, waitingSinceFor } from '@baton/core'
-import { Notice, type DigestReport } from '@baton/protocol'
+import {
+  DIGEST_AUTO_ACCEPTED_MAX,
+  DIGEST_AUTO_ACCEPTED_REASON_MAX,
+  Notice,
+  type DigestReport,
+} from '@baton/protocol'
 import type { BroadcastEvent, EventStore } from '../db/event-store.js'
 import { listAcceptanceSummaries } from '../db/acceptance-repository.js'
 import {
@@ -98,10 +103,34 @@ export function createDigestService(deps: DigestServiceDeps): DigestService {
       .map((entry) => ({ ts: entry.ts }))
 
     const completedAtByTask = new Map<string, number>()
+    const autoAccepted: DigestReport['autoAccepted'] = []
+    let autoAcceptedCount = 0
     for (const task of tasks) {
       const review = getReviewByTask(deps.db, task.id)
       if (review?.verdict === 'approved' && review.decidedAt !== null) {
         completedAtByTask.set(task.id, review.decidedAt)
+      }
+      if (
+        review?.decidedBy === 'auto' &&
+        review.autoDecision?.decision === 'auto_approve' &&
+        !task.deliveryId &&
+        review.decidedAt !== null &&
+        review.decidedAt >= windowStart
+      ) {
+        autoAcceptedCount += 1
+        if (autoAccepted.length < DIGEST_AUTO_ACCEPTED_MAX) {
+          autoAccepted.push({
+            taskId: task.id,
+            title: task.title,
+            reviewId: review.id,
+            decidedAt: review.decidedAt,
+            reasonSummary: (review.autoDecision.reasons.length > 0
+              ? review.autoDecision.reasons.join('、')
+              : '全部闸门通过'
+            ).slice(0, DIGEST_AUTO_ACCEPTED_REASON_MAX),
+            taskStatus: task.status,
+          })
+        }
       }
     }
 
@@ -130,17 +159,20 @@ export function createDigestService(deps: DigestServiceDeps): DigestService {
       })),
     })
 
+    const base = buildDigest({
+      workspaceId,
+      now,
+      windowStart,
+      policyVersion: hashPolicy(policy),
+      tasks,
+      autoDecisions,
+      retryAudits,
+      completedAtByTask,
+    })
     const report: DigestReport = {
-      ...buildDigest({
-        workspaceId,
-        now,
-        windowStart,
-        policyVersion: hashPolicy(policy),
-        tasks,
-        autoDecisions,
-        retryAudits,
-        completedAtByTask,
-      }),
+      ...base,
+      autoAccepted,
+      changes: { ...base.changes, autoAccepted: autoAcceptedCount },
       attention,
     }
     const notice = Notice.parse({

@@ -167,6 +167,8 @@ export const TaskSummary = Task.extend({
   attention: Attention,
   waitingSince: Timestamp.nullable(),
   acceptance: TaskAcceptanceSummary.nullable().default(null),
+  /** 最近一次 review 是否由自动验收通过；看板「自动通过」徽标用。 */
+  autoAccepted: z.boolean().optional(),
 })
 export type TaskSummary = z.infer<typeof TaskSummary>
 
@@ -210,6 +212,8 @@ export const DiffSnapshot = z.object({
   capturedAt: Timestamp,
   baseRef: z.literal('HEAD'),
   truncated: z.boolean(),
+  /** git 状态读取失败/非 repo 时为 true；与“干净 diff”区分，自动验收必须 fail-closed。 */
+  captureFailed: z.boolean().default(false),
   files: z.array(DiffFile),
 })
 export type DiffSnapshot = z.infer<typeof DiffSnapshot>

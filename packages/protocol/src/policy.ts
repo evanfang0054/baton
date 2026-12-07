@@ -74,6 +74,11 @@ const AutopilotPolicy = z.object({
   maxAutoApprovalsPerTask: z.number().int().nonnegative().default(10),
 })
 
+export const AutoAcceptancePolicy = z.object({
+  enabled: z.boolean().default(false),
+})
+export type AutoAcceptancePolicy = z.infer<typeof AutoAcceptancePolicy>
+
 export const AutonomyMode = z.enum(['off', 'observe', 'auto'])
 export type AutonomyMode = z.infer<typeof AutonomyMode>
 
@@ -90,5 +95,6 @@ export const PolicySchema = z.object({
   approval: ApprovalPolicy.default(() => ApprovalPolicy.parse({})),
   autopilot: AutopilotPolicy.default(() => AutopilotPolicy.parse({})),
   autonomy: AutonomyPolicy.default(() => AutonomyPolicy.parse({})),
+  autoAcceptance: AutoAcceptancePolicy.default(() => AutoAcceptancePolicy.parse({})),
 })
 export type Policy = z.infer<typeof PolicySchema>

@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN" class="dark" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>M11 验收成果卡 · 原型</title>
+    <style>
+      :root {
+        --background: oklch(12% 0.005 285.823);
+        --surface: oklch(0.2103 0.0059 285.89);
+        --surface-secondary: oklch(0.257 0.0037 286.14);
+        --foreground: oklch(0.9911 0 0);
+        --muted: oklch(70.5% 0.015 286.067);
+        --accent: oklch(0.6204 0.195 253.83);
+        --success: oklch(0.7329 0.1935 150.81);
+        --warning: oklch(0.7819 0.1585 72.33);
+        --danger: oklch(0.6532 0.2328 25.74);
+        --separator: oklch(28% 0.006 286.033);
+        --border: oklch(32% 0.006 286.033);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 40px;
+        background: var(--background);
+        color: var(--foreground);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei',
+          sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .subtitle {
+        margin: 0 0 28px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .label {
+        margin: 0 0 10px;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.02em;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 320px 420px 420px;
+        gap: 24px;
+        align-items: start;
+        margin-bottom: 32px;
+      }
+
+      .canvas {
+        position: relative;
+        min-height: 300px;
+        padding: 18px;
+        border-radius: 14px;
+        border: 1px solid var(--separator);
+        background:
+          radial-gradient(circle, oklch(30% 0.006 286.033) 1px, transparent 1px) 0 0 / 18px 18px,
+          var(--background);
+      }
+
+      .node {
+        width: 260px;
+        border-radius: 12px;
+        border: 1px solid var(--accent);
+        background: var(--surface);
+        padding: 12px;
+        box-shadow: 0 12px 32px oklch(0% 0 0 / 0.35);
+      }
+
+      .node-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--warning);
+      }
+
+      .node-title {
+        margin: 10px 0 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .node-result {
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .button {
+        appearance: none;
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: default;
+      }
+
+      .button.primary {
+        background: var(--accent);
+        color: oklch(0.99 0 0);
+      }
+
+      .button.secondary {
+        background: var(--surface-secondary);
+        color: var(--foreground);
+      }
+
+      .button.tertiary {
+        background: transparent;
+        color: var(--muted);
+        padding-inline: 6px;
+      }
+
+      .button.block {
+        width: 100%;
+      }
+
+      .card {
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        padding: 16px;
+        box-shadow: 0 18px 48px oklch(0% 0 0 / 0.32);
+      }
+
+      .card.floating {
+        border-color: var(--separator);
+      }
+
+      .status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        border: 1px solid oklch(0.7819 0.1585 72.33 / 0.35);
+        background: oklch(0.7819 0.1585 72.33 / 0.12);
+        color: var(--warning);
+        font-size: 12px;
+        padding: 3px 9px;
+      }
+
+      .why {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+      }
+
+      .why strong {
+        color: var(--foreground);
+        font-weight: 500;
+      }
+
+      .title {
+        margin: 0 0 6px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .result {
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        border: 1px solid var(--separator);
+        background: var(--surface-secondary);
+        color: var(--foreground);
+        font-size: 12px;
+        padding: 4px 9px;
+      }
+
+      .chip .tick {
+        color: var(--success);
+        font-weight: 600;
+      }
+
+      .chip .bang {
+        color: var(--warning);
+        font-weight: 600;
+      }
+
+      .risk {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        margin: 0 0 12px;
+        border-radius: 10px;
+        border: 1px solid oklch(0.7819 0.1585 72.33 / 0.35);
+        background: oklch(0.7819 0.1585 72.33 / 0.08);
+        color: var(--warning);
+        font-size: 12px;
+        padding: 9px 10px;
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .actions .spacer {
+        flex: 1;
+      }
+
+      .confirm {
+        margin-top: 12px;
+        border-top: 1px solid var(--separator);
+        padding-top: 12px;
+      }
+
+      .confirm p {
+        margin: 0 0 8px;
+        color: var(--warning);
+        font-size: 12px;
+      }
+
+      .reason {
+        width: 100%;
+        min-height: 66px;
+        resize: none;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--background);
+        color: var(--foreground);
+        font: inherit;
+        font-size: 13px;
+        padding: 9px 10px;
+        outline: none;
+      }
+
+      .confirm-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .details {
+        border-radius: 14px;
+        border: 1px solid var(--separator);
+        background: var(--surface);
+        padding: 18px 20px;
+      }
+
+      .details-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .details-head h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .details-head span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .detail-grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 18px;
+      }
+
+      .detail-block {
+        border-radius: 10px;
+        border: 1px solid var(--separator);
+        background: var(--surface-secondary);
+        padding: 12px;
+      }
+
+      .detail-block h3 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+
+      .detail-block p {
+        margin: 0 0 8px;
+        color: var(--foreground);
+        font-size: 12px;
+      }
+
+      .detail-block p:last-child {
+        margin-bottom: 0;
+      }
+
+      .list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .list strong {
+        color: var(--foreground);
+        font-weight: 500;
+      }
+
+      .mono {
+        font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>M11 验收成果卡</h1>
+    <p class="subtitle">
+      结论先行：画布节点给摘要，成果卡给证据与动作，完整报告收进详情。以下为静态原型，数据为虚构值。
+    </p>
+
+    <div class="row">
+      <section>
+        <p class="label">画布入口</p>
+        <div class="canvas">
+          <div class="node">
+            <div class="node-head">
+              <span><span class="dot"></span> 待你验收</span>
+              <span>claude-sdk</span>
+            </div>
+            <div class="node-title">修复登录页</div>
+            <p class="node-result">校验通过 · AC 4/4 · 1 文件 +1/-0</p>
+            <button class="button primary block">验收</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="label">成果卡 · 无红线</p>
+        <div class="card floating">
+          <div class="status">
+            <span class="badge">待你验收</span>
+            <span class="why">为什么需要我：<strong>自动验收未开启</strong></span>
+          </div>
+          <h2 class="title">修复登录页</h2>
+          <p class="result">校验通过 · 验收项 4/4 通过</p>
+          <div class="chips">
+            <span class="chip"><span class="tick">✓</span> 校验 exit 0</span>
+            <span class="chip"><span class="tick">✓</span> AC 4/4</span>
+            <span class="chip">1 文件 +1/-0</span>
+          </div>
+          <div class="actions">
+            <button class="button primary">通过</button>
+            <button class="button secondary">打回</button>
+            <span class="spacer"></span>
+            <button class="button tertiary">详情</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="label">成果卡 · 红线确认</p>
+        <div class="card floating">
+          <div class="status">
+            <span class="badge">待你验收</span>
+            <span class="why">为什么需要我：<strong>改动命中敏感路径</strong></span>
+          </div>
+          <h2 class="title">修复登录页</h2>
+          <p class="result">校验通过 · 验收项 4/4 通过</p>
+          <div class="chips">
+            <span class="chip"><span class="tick">✓</span> 校验 exit 0</span>
+            <span class="chip"><span class="tick">✓</span> AC 4/4</span>
+            <span class="chip"><span class="bang">!</span> 2 文件 +12/-0</span>
+          </div>
+          <div class="risk">
+            <span class="bang">!</span>
+            <span>config/m10-sensitive.json 命中敏感路径</span>
+          </div>
+          <div class="confirm">
+            <p>通过前确认</p>
+            <textarea class="reason">人确认：改动命中敏感路径，已检查证据，仍要通过。</textarea>
+            <div class="confirm-actions">
+              <button class="button secondary">取消</button>
+              <button class="button primary">确认通过</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section>
+      <p class="label">详情 · 默认收起，展开后</p>
+      <div class="details">
+        <div class="details-head">
+          <h2>验收详情</h2>
+          <span>完整报告、AC 编辑、上下文与历史都在这里</span>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-block">
+            <h3>验收报告</h3>
+            <p>
+              <strong>结果</strong>：验收通过。仓库根目录存在 m10-demo.txt，内容为单行
+              ok；未修改其他文件。
+            </p>
+            <p><strong>改动</strong>：1 个文件 · +1/-0</p>
+            <p>
+              <strong>校验</strong>：test -f m10-demo.txt && grep -qx ok m10-demo.txt · 退出码 0
+            </p>
+            <ul class="list">
+              <li><strong>✓ 通过</strong> · 文件存在且内容为单行 ok</li>
+              <li><strong>✓ 通过</strong> · 未修改任何其他文件</li>
+              <li><strong>✓ 通过</strong> · 工人回复与实际改动一致</li>
+              <li><strong>✓ 通过</strong> · 验收员独立复核通过</li>
+            </ul>
+          </div>
+          <div class="detail-block">
+            <h3>上下文与历史</h3>
+            <ul class="list">
+              <li>上下文快照：注入 0 个 · 排除 0 个</li>
+              <li>自动化记录：自动批准 1 次 · 自动重试 0 次</li>
+              <li>历史：已完成 ← 待验收；自动通过</li>
+              <li>会话：1 个 · 已结束 · ready</li>
+            </ul>
+            <p class="mono" style="margin-top: 10px; color: var(--muted)">
+              修改验收项 · 查看改动 · 查看会话记录
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

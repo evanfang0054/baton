@@ -146,6 +146,8 @@ export function reviewView(overrides: Partial<ReviewView> = {}): ReviewView {
     preliminaryVerdict: 'pass',
     preliminaryReason: 'VERDICT: PASS',
     preliminaryAt: 3,
+    decidedBy: null,
+    autoDecision: null,
     diffAvailable: true,
     ...overrides,
   }

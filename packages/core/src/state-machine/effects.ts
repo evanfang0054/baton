@@ -1,5 +1,7 @@
 import type {
   ApprovalDecision,
+  AutoAcceptanceGate,
+  AutoAcceptanceReason,
   ContextInjection,
   DiffStat,
   ReviewVerdict,
@@ -30,16 +32,37 @@ export const effects = {
     output: string,
     diffStat: DiffStat,
   ): TaskEffect => ({ type: 'persistVerifyResult', reviewId, exitCode, output, diffStat }),
-  persistReviewVerdict: (reviewId: string, verdict: ReviewVerdict): TaskEffect => ({
+  persistReviewVerdict: (
+    reviewId: string,
+    verdict: ReviewVerdict,
+    decidedBy: 'human' | 'auto' = 'human',
+  ): TaskEffect => ({
     type: 'persistReviewVerdict',
     reviewId,
     verdict,
+    ...(decidedBy === 'auto' ? { decidedBy } : {}),
   }),
   auditReviewOverride: (
     reviewId: string,
     verifyExitCode: number,
     reasonProvided: boolean,
   ): TaskEffect => ({ type: 'auditReviewOverride', reviewId, verifyExitCode, reasonProvided }),
+  auditAutoSign: (
+    reviewId: string,
+    action: 'review.auto_approve' | 'review.auto_sign_skipped',
+    detail: Record<string, unknown>,
+    event?: {
+      decision: 'auto_approve'
+      gate: AutoAcceptanceGate | null
+      reasons: AutoAcceptanceReason[]
+    },
+  ): TaskEffect => ({
+    type: 'auditAutoSign',
+    reviewId,
+    action,
+    detail,
+    ...(event ? { event } : {}),
+  }),
   appendFeedback: (feedback: string): TaskEffect => ({ type: 'appendFeedback', feedback }),
   appendReopenNote: (note: string): TaskEffect => ({ type: 'appendReopenNote', note }),
   appendContextInjection: (injection: ContextInjection, block?: string): TaskEffect => ({

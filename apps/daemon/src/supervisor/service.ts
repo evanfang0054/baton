@@ -122,6 +122,8 @@ export interface SupervisorServiceDeps {
     kind: 'review' | 'failed'
     reason: string
   }) => void
+  /** dry-run：验收员收口后计算并持久化自动验收决策；不执行 approve。 */
+  evaluateAutoAcceptance?: (taskId: string, reviewId: string) => void
   loadPolicy?: (workspaceId: string) => ReturnType<typeof loadWorkspacePolicy>
   requireMandate?: (taskId: string, action: TaskAction, strength: Strength) => AppError | null
   engine?: SupervisorEngine
@@ -492,6 +494,19 @@ export function createSupervisorService(deps: SupervisorServiceDeps) {
       })
     })
     if (event) deps.broadcastRaw?.(buildWsFrame(event))
+    evaluateAutoAcceptanceSafe(taskId, reviewId)
+  }
+
+  function evaluateAutoAcceptanceSafe(taskId: string, reviewId: string): void {
+    if (!deps.evaluateAutoAcceptance) return
+    try {
+      deps.evaluateAutoAcceptance(taskId, reviewId)
+    } catch (error) {
+      deps.logger?.warn(
+        { event: 'auto_sign.evaluate_failed', taskId, reviewId, error },
+        'auto sign evaluation failed',
+      )
+    }
   }
 
   /**
@@ -814,6 +829,20 @@ export function createSupervisorService(deps: SupervisorServiceDeps) {
       parsed,
       acceptance,
     })
+    evaluateAutoAcceptanceSafe(target.id, reviewId)
+
+    // 自动代签可能已经把目标任务推进到 done；终态 review 不再写初步结论。
+    const afterAuto = getTaskDetail(deps.db, target.id)?.task
+    if (afterAuto?.status === 'done') {
+      notify(
+        threadId,
+        `observe:verdict:${task.id}`,
+        `验收员结论：${conclusion}。\n` +
+          `任务「${target.title}」已自动通过验收，可随时 reopen 撤回。\n` +
+          parsed.reason,
+      )
+      return
+    }
 
     const preliminaryAt = deps.now()
     const preliminaryEvent = deps.db.transaction((tx) => {

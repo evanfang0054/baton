@@ -22,6 +22,7 @@ import {
   insertAudit,
   listApprovalsByTask,
   listAudit,
+  listLatestReviewFlags,
   listReviewsByTask,
   listSessionsByTask,
   listTaskStatusHistory,
@@ -56,12 +57,24 @@ export function registerTaskRoutes(app: FastifyInstance, deps: TaskRoutesDeps): 
       deps.db,
       rows.map((task) => task.id),
     )
-    const tasks = rows.map((task) => ({
-      ...task,
-      attention: attentionFor(task.status, task.waitingReason),
-      waitingSince: waitingSinceFor(task),
-      acceptance: acceptance.get(task.id) ?? null,
-    }))
+    const latestReviews = listLatestReviewFlags(
+      deps.db,
+      rows.map((task) => task.id),
+    )
+    const tasks = rows.map((task) => {
+      const review = latestReviews.get(task.id)
+      return {
+        ...task,
+        attention: attentionFor(task.status, task.waitingReason),
+        waitingSince: waitingSinceFor(task),
+        acceptance: acceptance.get(task.id) ?? null,
+        ...(review?.verdict === 'approved' &&
+        review.autoDecision?.decision === 'auto_approve' &&
+        !task.deliveryId
+          ? { autoAccepted: true }
+          : {}),
+      }
+    })
     return TaskListResponse.parse({ tasks })
   })
 

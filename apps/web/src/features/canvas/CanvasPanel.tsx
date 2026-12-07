@@ -85,6 +85,7 @@ interface CanvasPanelProps {
   onSelectNode: (nodeId: string | null) => void
   onSelectNodes: (nodes: SelectionNode[]) => void
   onOpenTask?: (taskId: string) => void
+  onOpenTaskAcceptance?: (taskId: string) => void
   onOpenNode?: (node: ProtocolNode) => void
   onAnnotate?: () => void
   onCreateDrawing?: () => void
@@ -125,6 +126,7 @@ function FlowCanvas({
   onSelectNode,
   onSelectNodes,
   onOpenTask,
+  onOpenTaskAcceptance,
   onOpenNode,
   onAnnotate,
   onCreateDrawing,
@@ -576,8 +578,18 @@ function FlowCanvas({
           document.querySelector('[data-section="acceptance"]')?.scrollIntoView({ block: 'start' })
         }, 50)
       },
+      openTaskAcceptance: (taskId: string) => {
+        onSelectNode(null)
+        if (onOpenTaskAcceptance) {
+          onOpenTaskAcceptance(taskId)
+        } else if (onOpenTask) {
+          onOpenTask(taskId)
+        } else {
+          setTask(taskId)
+        }
+      },
     }),
-    [onOpenTask, onSelectNode, sceneActive, setTask, updateNode],
+    [onOpenTaskAcceptance, onOpenTask, onSelectNode, sceneActive, setTask, updateNode],
   )
 
   if (!canvas) {

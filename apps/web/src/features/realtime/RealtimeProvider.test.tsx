@@ -562,6 +562,35 @@ describe('RealtimeProvider', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.tasks('w1') })
   })
 
+  it('invalidates the target task and notifies on review.auto_decided', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    renderProvider(client)
+    const socket = FakeSocket.instances[0]!
+    socket.open()
+
+    socket.message({
+      v: 1,
+      ts: 31,
+      seq: 12,
+      type: 'review.auto_decided',
+      payload: {
+        taskId: 't1',
+        reviewId: 'r1',
+        decision: 'auto_approve',
+        gate: null,
+        reasons: [],
+        decidedBy: 'auto',
+      },
+    })
+
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.task('t1') }))
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.tasks('w1') })
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('任务已自动通过验收，可 reopen 撤回'),
+    )
+  })
+
   it('invalidates canvas, tasks, and the target task after context.injected', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const invalidate = vi.spyOn(client, 'invalidateQueries')

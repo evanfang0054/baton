@@ -1,4 +1,5 @@
 import type {
+  ReviewView,
   SessionEventsResponse,
   TaskAcceptanceResponse,
   TaskDetailResponse,
@@ -567,7 +568,7 @@ describe('TaskDetailPanel', () => {
   })
 
   it('shows the review card and read-only terminal state', async () => {
-    const review = {
+    const review: ReviewView = {
       id: 'r1',
       taskId: 't1',
       verdict: null,
@@ -576,11 +577,12 @@ describe('TaskDetailPanel', () => {
       diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
       decidedAt: null,
       diffAvailable: false,
-      response: null,
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
-    } as const
+      decidedBy: null,
+      autoDecision: null,
+    }
     stubFetch(
       detail({
         task: { ...baseTask, status: 'review' },
@@ -598,14 +600,56 @@ describe('TaskDetailPanel', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByText('退出码 0')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: '验收成果 修复登录页' })).toBeVisible()
     expect(screen.getByRole('button', { name: '通过' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '详情' }))
+    expect(await screen.findByText('退出码 0')).toBeInTheDocument()
     unmount()
 
     stubFetch(detail({ task: { ...baseTask, status: 'done' } }))
     renderPanel()
     expect(await screen.findByText('任务已结束，可以重新打开继续处理。')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '重新打开' })).toBeInTheDocument()
+  })
+
+  it('puts the result card first and keeps details collapsed', async () => {
+    const review: ReviewView = {
+      id: 'r1',
+      taskId: 't1',
+      verdict: null,
+      verifyExitCode: 0,
+      verifyOutput: 'verify ok',
+      diffStat: { filesChanged: 1, insertions: 2, deletions: 0 },
+      decidedAt: null,
+      diffAvailable: true,
+      preliminaryVerdict: 'pass',
+      preliminaryReason: 'VERDICT: PASS',
+      preliminaryAt: 2,
+      decidedBy: null,
+      autoDecision: {
+        decision: 'human',
+        gate: 'prefilter',
+        reasons: ['auto_acceptance_off'],
+        evaluatedAt: 1,
+        policyVersion: 'v1',
+        contractId: 'ac1',
+        contractVersion: 1,
+        contractRevision: 0,
+        reportHash: 'h',
+      },
+    }
+    stubFetch(
+      detail({ task: { ...baseTask, status: 'review' }, attention: 'needs_review', review }),
+      acceptanceBundle(),
+    )
+    renderPanel()
+
+    expect(await screen.findByRole('region', { name: '验收成果 修复登录页' })).toBeVisible()
+    expect(screen.getByRole('button', { name: '通过' })).toBeVisible()
+    expect(screen.queryByText('上下文快照')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '详情' }))
+    expect(await screen.findByText('上下文快照')).toBeVisible()
+    expect(screen.getByRole('button', { name: '收起详情' })).toBeVisible()
   })
 
   it('shows the context snapshot on task detail', async () => {
@@ -638,6 +682,8 @@ describe('TaskDetailPanel', () => {
       preliminaryVerdict: 'pass' as const,
       preliminaryReason: '满足要求',
       preliminaryAt: 2,
+      decidedBy: null,
+      autoDecision: null,
     }
     const state = stubFetch(
       detail({
@@ -649,6 +695,8 @@ describe('TaskDetailPanel', () => {
     )
     const { send } = renderPanel()
 
+    fireEvent.click(await screen.findByRole('button', { name: '详情' }))
+    fireEvent.click(await screen.findByRole('button', { name: '修改验收项' }))
     expect(await screen.findByRole('heading', { name: '验收清单' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '保存验收清单' }))
 

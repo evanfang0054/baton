@@ -903,7 +903,11 @@ export function createDeliveryService(deps: DeliveryServiceDeps) {
       return { ok: false, code: 'acceptance_unavailable' }
     }
     if (!deps.applyTransition) return { ok: false, code: 'transition_unavailable' }
-    const outcome = deps.applyTransition(task.id, { type: 'approve', reviewId: review.id })
+    const outcome = deps.applyTransition(task.id, {
+      type: 'approve',
+      reviewId: review.id,
+      decidedBy: 'auto',
+    })
     if (!outcome.ok) return { ok: false, code: outcome.error.code, message: outcome.error.message }
     const now = deps.now()
     deps.db.transaction((tx) => {

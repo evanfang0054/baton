@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CanvasQuery,
   CanvasResponse,
+  DiffSnapshot,
   EngineListResponse,
   SessionEventsQuery,
   SessionEventsResponse,
@@ -148,5 +149,16 @@ describe('REST DTO schemas', () => {
       acceptance: null,
     })
     expect(detail.review).toBeNull()
+  })
+
+  it('defaults DiffSnapshot.captureFailed to false', () => {
+    const snapshot = DiffSnapshot.parse({
+      v: 1,
+      capturedAt: 1,
+      baseRef: 'HEAD',
+      truncated: false,
+      files: [],
+    })
+    expect(snapshot.captureFailed).toBe(false)
   })
 })

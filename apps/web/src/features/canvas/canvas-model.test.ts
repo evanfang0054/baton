@@ -79,6 +79,8 @@ const review: ReviewView = {
   preliminaryVerdict: 'pass',
   preliminaryReason: '检查通过',
   preliminaryAt: 10,
+  decidedBy: null,
+  autoDecision: null,
   diffAvailable: true,
 }
 

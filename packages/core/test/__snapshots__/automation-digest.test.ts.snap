@@ -12,6 +12,7 @@ exports[`buildDigest > summarizes ready, blocked, dropped and changes without pr
     },
     "items": [],
   },
+  "autoAccepted": [],
   "blocked": [
     {
       "attention": "needs_approval",
@@ -23,6 +24,7 @@ exports[`buildDigest > summarizes ready, blocked, dropped and changes without pr
     },
   ],
   "changes": {
+    "autoAccepted": 0,
     "autoAllowed": 1,
     "autoDenied": 1,
     "cancelled": 0,

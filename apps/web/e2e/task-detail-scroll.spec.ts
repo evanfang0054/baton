@@ -26,6 +26,7 @@ test('right panel task detail scrolls when content overflows', async ({ page }) 
   await page.goto('/?workspace=w1&task=t1')
   const panel = page.getByTestId('task-detail')
   await expect(panel).toBeVisible()
+  await panel.getByRole('button', { name: '详情' }).click()
 
   const metrics = await panel.evaluate((element) => ({
     overflowY: getComputedStyle(element).overflowY,

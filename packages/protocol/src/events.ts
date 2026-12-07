@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AutoAcceptanceGate, AutoAcceptanceReason } from './acceptance-auto.js'
 import { EventSchemas } from './agui.js'
 import { DiffStat, Id, Timestamp } from './common.js'
 import { ContextInjectionSource } from './context.js'
@@ -178,6 +179,20 @@ export const ReviewPreliminaryEvent = ReplayableBase.extend({
 })
 export type ReviewPreliminaryEvent = z.infer<typeof ReviewPreliminaryEvent>
 
+/** 自动验收决定；只带原因码与摘要，不带证据正文。 */
+export const ReviewAutoDecidedEvent = ReplayableBase.extend({
+  type: z.literal('review.auto_decided'),
+  payload: z.object({
+    taskId: Id,
+    reviewId: Id,
+    decision: z.enum(['auto_approve', 'human']),
+    gate: AutoAcceptanceGate.nullable(),
+    reasons: z.array(AutoAcceptanceReason).max(32),
+    decidedBy: z.enum(['human', 'auto']),
+  }),
+})
+export type ReviewAutoDecidedEvent = z.infer<typeof ReviewAutoDecidedEvent>
+
 export const ContextInjectedEvent = ReplayableBase.extend({
   type: z.literal('context.injected'),
   payload: z.object({
@@ -251,6 +266,7 @@ export const ServerMessage = z.discriminatedUnion('type', [
   SupervisorMessageEvent,
   NoticeEvent,
   ReviewPreliminaryEvent,
+  ReviewAutoDecidedEvent,
   ContextInjectedEvent,
   AcceptanceUpdatedEvent,
   DeliveryUpdatedEvent,

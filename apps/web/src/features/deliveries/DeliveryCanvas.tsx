@@ -28,12 +28,13 @@ export function DeliveryCanvas({
   onSelectNode,
   onSelectNodes,
   onOpenTask,
+  onOpenTaskAcceptance,
   onOpenArtifact,
   onOpenDrawing,
   onOpenAnnotations,
   onCreateDrawing,
   onAnnotationsChanged,
-  onOpenAcceptance,
+  onOpenDeliveryAcceptance,
   onCancelDelivery,
 }: {
   workspaceId: string
@@ -46,12 +47,13 @@ export function DeliveryCanvas({
   onSelectNode: (nodeId: string | null) => void
   onSelectNodes: (nodes: Array<Pick<Node, 'id' | 'type'>>) => void
   onOpenTask: (taskId: string) => void
+  onOpenTaskAcceptance?: (taskId: string) => void
   onOpenArtifact: (artifact: Artifact) => void
   onOpenDrawing: (artifact: Artifact) => void
   onOpenAnnotations: () => void
   onCreateDrawing: () => void
   onAnnotationsChanged: () => void
-  onOpenAcceptance: () => void
+  onOpenDeliveryAcceptance: () => void
   onCancelDelivery: (deliveryId: string) => void
 }) {
   const canvasRef = useRef<CanvasPanelHandle>(null)
@@ -89,6 +91,7 @@ export function DeliveryCanvas({
         onSelectNode={onSelectNode}
         onSelectNodes={onSelectNodes}
         onOpenTask={onOpenTask}
+        onOpenTaskAcceptance={onOpenTaskAcceptance}
         onCreateDrawing={onCreateDrawing}
         onAnnotate={() => setAnnotating(true)}
         onOpenNode={(node) => {
@@ -174,7 +177,7 @@ export function DeliveryCanvas({
             <Button size="sm" variant="tertiary" onPress={onOpenAnnotations}>
               标注 {delivery.openAnnotationCount}
             </Button>
-            <Button size="sm" variant="tertiary" onPress={onOpenAcceptance}>
+            <Button size="sm" variant="tertiary" onPress={onOpenDeliveryAcceptance}>
               验收矩阵
             </Button>
             {canCancelDeliveryStatus(delivery.status) ? (

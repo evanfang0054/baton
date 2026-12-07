@@ -68,6 +68,7 @@ function addReview(database: TestDb, seeded: SeededTask): void {
     capturedAt: 1,
     baseRef: 'HEAD',
     truncated: false,
+    captureFailed: false,
     files: [
       { path: 'src/login.tsx', status: 'modified', insertions: 10, deletions: 2, patch: '@@' },
     ],

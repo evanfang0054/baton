@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getTaskHistory } from '../../lib/api'
 import { queryKeys } from '../../lib/query'
 import { sessionStatusLabel } from './labels'
+import { reviewOutcome, type ReviewOutcome } from './result-card-model'
 
 const statusLabels: Record<TaskStatusHistoryItem['status'], string> = {
   todo: '待办',
@@ -16,6 +17,13 @@ const statusLabels: Record<TaskStatusHistoryItem['status'], string> = {
   done: '已完成',
   failed: '失败',
   cancelled: '已取消',
+}
+
+const reviewOutcomeLabels: Record<ReviewOutcome, string> = {
+  auto_approved: '自动通过',
+  approved: '通过',
+  rejected: '打回',
+  pending: '待决定',
 }
 
 type TimelineItem =
@@ -151,11 +159,7 @@ export function TaskHistory({
                         验收 · 退出码 {item.review.verifyExitCode}
                       </span>
                       <span className="text-muted">
-                        {item.review.verdict === 'approved'
-                          ? '通过'
-                          : item.review.verdict === 'rejected'
-                            ? '打回'
-                            : '待决定'}
+                        {reviewOutcomeLabels[reviewOutcome(item.review)]}
                       </span>
                       {item.review.diffAvailable && onOpenDiff ? (
                         <Button

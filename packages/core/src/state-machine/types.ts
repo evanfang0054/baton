@@ -1,6 +1,8 @@
 import type {
   AppError,
   ApprovalDecision,
+  AutoAcceptanceGate,
+  AutoAcceptanceReason,
   ContextInjection,
   DiffStat,
   ReviewVerdict,
@@ -34,12 +36,29 @@ export type TaskEffect =
       output: string
       diffStat: DiffStat
     }
-  | { type: 'persistReviewVerdict'; reviewId: string; verdict: ReviewVerdict }
+  | {
+      type: 'persistReviewVerdict'
+      reviewId: string
+      verdict: ReviewVerdict
+      decidedBy?: 'human' | 'auto'
+    }
   | {
       type: 'auditReviewOverride'
       reviewId: string
       verifyExitCode: number
       reasonProvided: boolean
+    }
+  | {
+      type: 'auditAutoSign'
+      reviewId: string
+      action: 'review.auto_approve' | 'review.auto_sign_skipped'
+      detail: Record<string, unknown>
+      /** 自动通过原因；daemon 据此在 approve 事务内推 review.auto_decided。 */
+      event?: {
+        decision: 'auto_approve'
+        gate: AutoAcceptanceGate | null
+        reasons: AutoAcceptanceReason[]
+      }
     }
   | { type: 'appendFeedback'; feedback: string }
   | { type: 'appendReopenNote'; note: string }

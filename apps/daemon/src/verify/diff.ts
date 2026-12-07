@@ -29,8 +29,15 @@ interface FileStats {
   deletions: number
 }
 
-function emptySnapshot(now: () => number): DiffSnapshot {
-  return { v: 1, capturedAt: now(), baseRef: 'HEAD', truncated: false, files: [] }
+function emptySnapshot(now: () => number, captureFailed = false): DiffSnapshot {
+  return {
+    v: 1,
+    capturedAt: now(),
+    baseRef: 'HEAD',
+    truncated: false,
+    captureFailed,
+    files: [],
+  }
 }
 
 async function git(args: string[], cwd: string) {
@@ -159,11 +166,11 @@ async function mapLimit<T, R>(
  */
 export async function captureDiff(workspacePath: string, now: () => number): Promise<DiffSnapshot> {
   if (!(await isGitRepo(workspacePath))) {
-    return emptySnapshot(now)
+    return emptySnapshot(now, true)
   }
   const status = await git(['status', '--porcelain=v1', '-uall', '-z'], workspacePath)
   if (status.exitCode !== 0) {
-    return emptySnapshot(now)
+    return emptySnapshot(now, true)
   }
 
   const changedFiles = parseStatus(status.stdout)
@@ -208,6 +215,7 @@ export async function captureDiff(workspacePath: string, now: () => number): Pro
     capturedAt: now(),
     baseRef: 'HEAD',
     truncated: totalTruncated,
+    captureFailed: false,
     files,
   }
 }

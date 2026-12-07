@@ -6,7 +6,13 @@ import { execa } from 'execa'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { TestApp } from './helpers/app.js'
 import { buildTestApp } from './helpers/app.js'
-import { insertReview, updateReviewDiff, updateTaskState } from '../src/db/repositories.js'
+import {
+  insertReview,
+  setReviewAutoDecision,
+  updateReviewDiff,
+  updateReviewVerdict,
+  updateTaskState,
+} from '../src/db/repositories.js'
 import { createWorktree } from '../src/workspace/worktree.js'
 
 const apps: TestApp[] = []
@@ -161,6 +167,42 @@ describe('REST API', () => {
     })
     expect(response.statusCode).toBe(400)
     expect((response.json() as { code: string }).code).toBe('invalid_payload')
+  })
+
+  it('marks tasks auto-accepted in the task list', async () => {
+    const { app, handle } = await setup()
+    handle.database.db.transaction((tx) => {
+      insertReview(tx, {
+        id: 'r-auto',
+        taskId: handle.seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: '',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+      updateReviewVerdict(tx, 'r-auto', 'approved', 1, 'auto')
+    })
+    setReviewAutoDecision(handle.database.db, 'r-auto', {
+      decision: 'auto_approve',
+      gate: 'verifier',
+      reasons: [],
+      evaluatedAt: 1,
+      policyVersion: 'v1',
+      contractId: null,
+      contractVersion: null,
+      contractRevision: null,
+      reportHash: null,
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/tasks?workspaceId=${handle.seeded.workspaceId}`,
+      headers: auth,
+    })
+    expect(response.statusCode).toBe(200)
+    const body = response.json() as { tasks: Array<{ autoAccepted?: boolean }> }
+    expect(body.tasks[0]?.autoAccepted).toBe(true)
   })
 
   it('reads canvas, tasks and task detail', async () => {
@@ -474,12 +516,15 @@ describe('REST API', () => {
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
+      decidedBy: null,
+      autoDecision: null,
     }
     const snapshot: DiffSnapshot = {
       v: 1,
       capturedAt: 1,
       baseRef: 'HEAD',
       truncated: false,
+      captureFailed: false,
       files: [
         {
           path: 'a.txt',
@@ -543,12 +588,15 @@ describe('REST API', () => {
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
+      decidedBy: null,
+      autoDecision: null,
     }
     const snapshot: DiffSnapshot = {
       v: 1,
       capturedAt: 1,
       baseRef: 'HEAD',
       truncated: false,
+      captureFailed: false,
       files: [],
     }
     handle.database.db.transaction((tx) => insertReview(tx, review))

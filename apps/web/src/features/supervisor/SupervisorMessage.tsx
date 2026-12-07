@@ -46,6 +46,7 @@ export function SupervisorMessage({
   onOpenTask,
   onOpenDrawing,
   onApplyProposal,
+  onReopenTask,
   digestActions = true,
 }: {
   message: SupervisorMessageRecord
@@ -53,6 +54,7 @@ export function SupervisorMessage({
   onOpenTask?: (taskId: string) => void
   onOpenDrawing?: (deliveryId: string, artifactId: string) => void
   onApplyProposal?: (proposalId: string) => Promise<boolean> | boolean | void
+  onReopenTask?: (taskId: string) => Promise<void> | void
   digestActions?: boolean
 }) {
   const singleCards = message.toolCalls
@@ -115,9 +117,12 @@ export function SupervisorMessage({
         {message.meta?.digest ? (
           <SupervisorDigestActions
             items={message.meta.digest.items}
+            autoAccepted={message.meta.digest.autoAccepted ?? []}
+            autoAcceptedTotal={message.meta.digest.autoAcceptedTotal}
             actionsEnabled={digestActions}
             onOpenTask={onOpenTask}
             onApplyProposal={onApplyProposal}
+            onReopenTask={onReopenTask}
           />
         ) : null}
         {message.toolCalls.map((call) => (

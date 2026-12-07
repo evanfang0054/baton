@@ -27,15 +27,23 @@ describe('automation service', () => {
     const summary = handle.runtime.automation.getSummary(handle.seeded.workspaceId)
     expect(summary.trusted).toBe(true)
     expect(summary.policy.autopilot.enabled).toBe(false)
+    expect(summary.policy.autoAcceptance.enabled).toBe(false)
 
     const updated = handle.runtime.automation.patchPolicy(handle.seeded.workspaceId, {
       autopilot: { enabled: true, retryMax: 3 },
       approval: { autoApproveMaxRisk: 'medium' },
+      autoAcceptance: { enabled: true },
     })
     expect(updated.policy.autopilot).toMatchObject({ enabled: true, retryMax: 3 })
     expect(updated.policy.approval.autoApproveMaxRisk).toBe('medium')
+    expect(updated.policy.autoAcceptance.enabled).toBe(true)
     expect(updated.policyVersion).toMatch(/^[a-f0-9]{12}$/)
     expect(updated.trusted).toBe(true)
+
+    const preserved = handle.runtime.automation.patchPolicy(handle.seeded.workspaceId, {
+      autopilot: { retryMax: 4 },
+    })
+    expect(preserved.policy.autoAcceptance.enabled).toBe(true)
   })
 
   it('rejects policy changes for an untrusted workspace', () => {

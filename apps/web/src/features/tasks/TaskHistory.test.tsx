@@ -50,6 +50,18 @@ describe('TaskHistory', () => {
           preliminaryVerdict: null,
           preliminaryReason: null,
           preliminaryAt: null,
+          decidedBy: 'auto',
+          autoDecision: {
+            decision: 'auto_approve',
+            gate: 'verifier',
+            reasons: [],
+            evaluatedAt: 4,
+            policyVersion: 'v1',
+            contractId: 'c1',
+            contractVersion: 1,
+            contractRevision: 0,
+            reportHash: 'h1',
+          },
         },
       ],
     })
@@ -59,6 +71,7 @@ describe('TaskHistory', () => {
     expect(await screen.findByText('待验收')).toBeInTheDocument()
     expect(screen.getByText(/会话 已结束/)).toBeInTheDocument()
     expect(screen.getByText(/退出码 0/)).toBeInTheDocument()
+    expect(screen.getByText('自动通过')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: '查看改动' }))
     expect(onOpenDiff).toHaveBeenCalledWith('r1')

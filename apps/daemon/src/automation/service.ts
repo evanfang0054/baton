@@ -72,6 +72,10 @@ export function createAutomationService(deps: AutomationServiceDeps): Automation
       ...current,
       autopilot: { ...current.autopilot, ...patch.autopilot },
       approval: { ...current.approval, ...patch.approval },
+      autoAcceptance: {
+        ...current.autoAcceptance,
+        ...patch.autoAcceptance,
+      },
     }
     const { policyVersion } = writePolicy(path, next)
     try {

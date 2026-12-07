@@ -227,6 +227,14 @@ export function RealtimeProvider({
           void queryClient.invalidateQueries({ queryKey: queryKeys.tasks(workspaceId) })
           return
         }
+        if (event.type === 'review.auto_decided') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.task(event.payload.taskId) })
+          void queryClient.invalidateQueries({ queryKey: queryKeys.tasks(workspaceId) })
+          if (event.payload.decision === 'auto_approve') {
+            toast.info('任务已自动通过验收，可 reopen 撤回')
+          }
+          return
+        }
         if (event.type === 'context.injected') {
           void queryClient.invalidateQueries({ queryKey: queryKeys.deliveryCanvases })
           void queryClient.invalidateQueries({ queryKey: queryKeys.tasks(workspaceId) })
