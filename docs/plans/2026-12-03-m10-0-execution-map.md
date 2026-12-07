@@ -53,5 +53,6 @@ M10-1 → M10-2 → M10-3 → M10-4 → M10-5
 
 - M10 spec：已批准并提交（分支 `docs/m10-acceptance-auto-sign`）。
 - M10 contract：已提交。
-- M10-1 plan：已创建，待执行。
-- M10-2 ~ M10-5：待 M10-1 完成后逐个创建。
+- M10-1 plan：已完成（protocol/core/migration 0018；`pnpm verify` 全绿；code review PASS）。
+- M10-2 plan：进行中（daemon dry-run）。
+- M10-3 ~ M10-5：待 M10-2 完成后逐个创建。

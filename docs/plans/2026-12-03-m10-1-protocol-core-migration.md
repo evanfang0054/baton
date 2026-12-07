@@ -4,7 +4,7 @@ spec_topic: m10-acceptance-auto-sign
 task_count: 3
 estimated_phases: [tests, implementation, verification]
 dod: "protocol 类型/策略开关/review 字段/digest 字段落库；core evaluateAutoAcceptance 三闸门矩阵与快照；migration 0018 可升级"
-status: active
+status: completed
 ---
 
 # M10 Plan 1：protocol、core 闸门与 migration 0018
@@ -39,7 +39,7 @@ Seam: `PolicySchema.parse` / `Review.parse` / `AutoAcceptanceDecision.parse`
 **Interfaces:**
 - Produces: `AutoAcceptanceGate`、`AutoAcceptanceReason`、`AutoAcceptanceFacts`、`AutoAcceptanceDecision`；`AutoAcceptancePolicy`；`Review.decidedBy`、`Review.autoDecision`；`DigestAutoAcceptedRef`、`DigestReport.autoAccepted`、`DigestReport.changes.autoAccepted`；approve transition 的 `decidedBy?: 'human' | 'auto'`。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 import { describe, expect, it } from 'vitest'
@@ -100,12 +100,12 @@ describe('M10 protocol surface', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @baton/protocol exec vitest run test/acceptance-auto.test.ts`
 Expected: FAIL（类型/字段不存在）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 `packages/protocol/src/acceptance-auto.ts`：
 
@@ -263,12 +263,12 @@ autoDecision: AutoAcceptanceDecision.nullable().default(null),
 
 `index.ts`：增加 `export * from './acceptance-auto.js'`。
 
-- [ ] **Step 4: 跑测试**
+- [x] **Step 4: 跑测试**
 
 Run: `pnpm --filter @baton/protocol exec vitest run test/acceptance-auto.test.ts`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/protocol/src/acceptance-auto.ts packages/protocol/src/index.ts packages/protocol/src/policy.ts packages/protocol/src/automation.ts packages/protocol/src/entities/review.ts packages/protocol/src/transitions.ts packages/protocol/test/acceptance-auto.test.ts
@@ -295,7 +295,7 @@ Seam: `evaluateAutoAcceptance(facts, now)`
 - Consumes: `AutoAcceptanceFacts`、`AutoAcceptanceDecision`、`AutoAcceptanceReason`。
 - Produces: `evaluateAutoAcceptance(facts: AutoAcceptanceFacts, now: number): AutoAcceptanceDecision`；`persistReviewVerdict` effect 带 `decidedBy?: 'human' | 'auto'`。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 import { AutoAcceptanceFacts } from '@baton/protocol'
@@ -430,12 +430,12 @@ describe('evaluateAutoAcceptance', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @baton/core exec vitest run test/acceptance-auto-sign.test.ts`
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现 core 纯函数**
+- [x] **Step 3: 实现 core 纯函数**
 
 `auto-sign.ts` 关键结构：
 
@@ -543,12 +543,12 @@ effects.persistReviewVerdict(event.reviewId, 'approved', event.decidedBy ?? 'hum
 effects.persistReviewVerdict(event.reviewId, 'rejected', 'human')
 ```
 
-- [ ] **Step 4: 跑测试**
+- [x] **Step 4: 跑测试**
 
 Run: `pnpm --filter @baton/core exec vitest run test/acceptance-auto-sign.test.ts`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/core/src/acceptance/auto-sign.ts packages/core/src/acceptance/index.ts packages/core/src/state-machine packages/core/test/acceptance-auto-sign.test.ts
@@ -574,7 +574,7 @@ Seam: `getReviewByTask` 读出 `decidedBy/autoDecision`
 **Interfaces:**
 - Produces: `review.decided_by`、`review.auto_decision_json`；`Review.decidedBy/autoDecision` 映射；`updateReviewVerdict(tx, id, verdict, decidedAt, decidedBy?)`；`setReviewAutoDecision(db, reviewId, decision)`。
 
-- [ ] **Step 1: 写失败 migration 测试**
+- [x] **Step 1: 写失败 migration 测试**
 
 参考 `apps/daemon/test/migration-0017.test.ts`：只应用 0000..0017，插入一条 review，再应用 0018，断言：
 
@@ -587,12 +587,12 @@ const row = raw.prepare('select decided_by, auto_decision_json from review where
 expect(row).toEqual({ decided_by: null, auto_decision_json: null })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @evanfang0054/baton exec vitest run test/migration-0018.test.ts`
 Expected: FAIL（列不存在）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 `apps/daemon/src/db/schema.ts` 的 `review` 表增加：
 
@@ -676,7 +676,7 @@ export function setReviewAutoDecision(db: Db, reviewId: string, decision: AutoAc
 updateReviewVerdict(tx, effect.reviewId, effect.verdict, ctx.now, effect.decidedBy ?? 'human')
 ```
 
-- [ ] **Step 4: 写 repository 测试并跑**
+- [x] **Step 4: 写 repository 测试并跑**
 
 `apps/daemon/test/review-auto-decision.test.ts`：
 
@@ -724,7 +724,7 @@ pnpm --filter @evanfang0054/baton exec vitest run test/migration-0018.test.ts te
 
 Expected: PASS。
 
-- [ ] **Step 5: 跑全量 verify 并提交**
+- [x] **Step 5: 跑全量 verify 并提交**
 
 ```bash
 pnpm verify
@@ -740,3 +740,12 @@ git commit -m "feat(daemon): review 自动验收决策持久化与 migration 001
 - `evaluateAutoAcceptance` 的三闸门矩阵、阈值边界、路径分类、开关关闭、交付/验收员/历史人审排除全部有测试。
 - `migration 0018` 在 fixture DB 上可升级；旧 review 读出 `decidedBy=null`、`autoDecision=null`。
 - 不接 daemon 执行、不改 UI；默认关闭行为零变化。
+
+## 执行记录（2026-12-03）
+
+- `fac7b06` protocol：自动验收决策、策略开关、review/digest 字段。
+- `bfcea33` core：三闸门纯策略 + approve `decidedBy`。
+- `3148b14` daemon：review 持久化 + migration 0018；web 测试 fixture 兼容。
+- `f654e4e` review 修复：oldPath、控制面/agent 指令、嵌套依赖、Windows 盘符、部分 diff fail-closed、AC/大小写/多原因矩阵、snapshot、delivery auto-gate `decidedBy='auto'`、automation patch 合并。
+- 验证：`pnpm verify` 退出码 0；core 42 条自动验收测试通过；daemon 定向测试 16 条通过；code review 两轮均 PASS（Important 0）。
+
