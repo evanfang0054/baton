@@ -34,7 +34,12 @@ export type TaskEffect =
       output: string
       diffStat: DiffStat
     }
-  | { type: 'persistReviewVerdict'; reviewId: string; verdict: ReviewVerdict }
+  | {
+      type: 'persistReviewVerdict'
+      reviewId: string
+      verdict: ReviewVerdict
+      decidedBy?: 'human' | 'auto'
+    }
   | {
       type: 'auditReviewOverride'
       reviewId: string

@@ -109,7 +109,9 @@ export function buildDigest(input: DigestInput): DigestReport {
       autoDenied: input.autoDecisions.filter(
         (decision) => decision.decision === 'deny' && decision.decidedAt >= input.windowStart,
       ).length,
+      autoAccepted: 0,
     },
+    autoAccepted: [],
     attention: {
       items: [],
       counts: { approval: 0, reply: 0, review: 0, failed: 0, stale: 0 },

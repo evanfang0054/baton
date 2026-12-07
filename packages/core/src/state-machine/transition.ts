@@ -226,7 +226,7 @@ export function transition(ctx: TransitionContext, event: TaskTransitionEvent): 
           'done',
           ctx.retryCount,
           [
-            effects.persistReviewVerdict(event.reviewId, 'approved'),
+            effects.persistReviewVerdict(event.reviewId, 'approved', event.decidedBy ?? 'human'),
             ...(event.override
               ? [
                   effects.auditReviewOverride(

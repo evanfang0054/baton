@@ -30,10 +30,15 @@ export const effects = {
     output: string,
     diffStat: DiffStat,
   ): TaskEffect => ({ type: 'persistVerifyResult', reviewId, exitCode, output, diffStat }),
-  persistReviewVerdict: (reviewId: string, verdict: ReviewVerdict): TaskEffect => ({
+  persistReviewVerdict: (
+    reviewId: string,
+    verdict: ReviewVerdict,
+    decidedBy: 'human' | 'auto' = 'human',
+  ): TaskEffect => ({
     type: 'persistReviewVerdict',
     reviewId,
     verdict,
+    ...(decidedBy === 'auto' ? { decidedBy } : {}),
   }),
   auditReviewOverride: (
     reviewId: string,
