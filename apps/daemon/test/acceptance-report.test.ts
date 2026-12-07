@@ -76,6 +76,7 @@ describe('acceptance report service', () => {
       capturedAt: 1,
       baseRef: 'HEAD',
       truncated: false,
+      captureFailed: false,
       files: [
         {
           path: join(workspaceRoot, 'src/login.tsx'),

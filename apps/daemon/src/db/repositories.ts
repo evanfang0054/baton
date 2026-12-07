@@ -1235,10 +1235,12 @@ export function setReviewAutoDecision(
   reviewId: string,
   decision: AutoAcceptanceDecision,
 ): void {
-  db.update(review)
-    .set({ autoDecisionJson: JSON.stringify(decision) })
-    .where(eq(review.id, reviewId))
-    .run()
+  db.transaction((tx) => {
+    tx.update(review)
+      .set({ autoDecisionJson: JSON.stringify(decision) })
+      .where(eq(review.id, reviewId))
+      .run()
+  })
 }
 
 /** 验收员初步结论只写当前 review；review 不存在返回 false。 */

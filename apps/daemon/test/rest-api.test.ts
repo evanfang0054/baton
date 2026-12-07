@@ -482,6 +482,7 @@ describe('REST API', () => {
       capturedAt: 1,
       baseRef: 'HEAD',
       truncated: false,
+      captureFailed: false,
       files: [
         {
           path: 'a.txt',
@@ -553,6 +554,7 @@ describe('REST API', () => {
       capturedAt: 1,
       baseRef: 'HEAD',
       truncated: false,
+      captureFailed: false,
       files: [],
     }
     handle.database.db.transaction((tx) => insertReview(tx, review))
