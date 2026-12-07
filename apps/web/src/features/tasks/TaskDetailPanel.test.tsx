@@ -653,6 +653,7 @@ describe('TaskDetailPanel', () => {
     )
     const { send } = renderPanel()
 
+    fireEvent.click(await screen.findByRole('button', { name: '修改验收项' }))
     expect(await screen.findByRole('heading', { name: '验收清单' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '保存验收清单' }))
 

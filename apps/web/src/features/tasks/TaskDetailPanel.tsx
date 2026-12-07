@@ -8,7 +8,7 @@ import type {
 } from '@baton/protocol'
 import { Button } from '@heroui/react/button'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ApiError, getTaskAcceptance, getTask, listSessionEvents } from '../../lib/api'
 import { invalidateTaskQueries, queryKeys } from '../../lib/query'
 import { useAppStore } from '../../stores/app'
@@ -262,6 +262,8 @@ function DetailContent({
   const pendingApprovals = [...detail.approvals].reverse().filter((item) => item.decision === null)
   const needsApproval = detail.attention === 'needs_approval'
   const [historyDiffReviewId, setHistoryDiffReviewId] = useState<string | null>(null)
+  const [editingAcceptance, setEditingAcceptance] = useState(false)
+  useEffect(() => setEditingAcceptance(false), [task.id])
   const acceptanceSummary: TaskAcceptanceSummary | null = acceptance
     ? {
         contractId: acceptance.contract.id,
@@ -338,13 +340,24 @@ function DetailContent({
         {acceptanceError ? <p className="text-sm text-muted">验收证据暂不可用</p> : null}
         {acceptance ? <AcceptanceReport report={acceptance.report} /> : null}
         {task.status === 'review' && acceptance && !mobile ? (
-          <AcceptanceEditor
-            taskId={task.id}
-            contract={acceptance.contract}
-            items={acceptance.items}
-            disabled={acceptance.contract.status !== 'draft'}
-            onSaved={onDone}
-          />
+          <div className="flex flex-col gap-2">
+            <Button
+              size="sm"
+              variant="tertiary"
+              onPress={() => setEditingAcceptance((value) => !value)}
+            >
+              {editingAcceptance ? '收起验收项' : '修改验收项'}
+            </Button>
+            {editingAcceptance ? (
+              <AcceptanceEditor
+                taskId={task.id}
+                contract={acceptance.contract}
+                items={acceptance.items}
+                disabled={acceptance.contract.status !== 'draft'}
+                onSaved={onDone}
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
 

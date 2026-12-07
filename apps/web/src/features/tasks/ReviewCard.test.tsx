@@ -33,6 +33,7 @@ describe('ReviewCard', () => {
     )
 
     expect(screen.getByText('退出码 0')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '查看证据' }))
     expect(screen.getByText('all good')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '打回' }))
 
@@ -89,6 +90,10 @@ describe('ReviewCard', () => {
     expect(send).not.toHaveBeenCalled()
     expect(screen.getByText('校验未通过，仍要通过吗？')).toBeInTheDocument()
     const confirm = screen.getByRole('button', { name: '确认通过' })
+    const reason = screen.getByLabelText('通过理由') as HTMLTextAreaElement
+    expect(reason.value).toContain('校验未通过')
+    expect(confirm).not.toBeDisabled()
+    fireEvent.change(reason, { target: { value: '' } })
     expect(confirm).toBeDisabled()
     expect(screen.getByText('通过前请填写通过理由。')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('通过理由'), { target: { value: '已知问题，先合' } })
@@ -122,7 +127,9 @@ describe('ReviewCard', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: '通过' }))
     expect(screen.getByText('还没有验收项，仍要直接通过吗？')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '确认通过' })).toBeDisabled()
+    const reason = screen.getByLabelText('通过理由') as HTMLTextAreaElement
+    expect(reason.value).toContain('没有验收项')
+    expect(screen.getByRole('button', { name: '确认通过' })).not.toBeDisabled()
   })
 
   it('attaches the current canvas selection when rejecting', async () => {
@@ -241,5 +248,46 @@ describe('ReviewCard', () => {
     expect(screen.getByText('检查通过')).toBeInTheDocument()
     expect(screen.getByText(/最终通过或打回由你决定/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '通过' })).toBeInTheDocument()
+  })
+
+  it('shows why me from autoDecision and pre-fills the override reason', () => {
+    render(
+      <CommandProvider send={vi.fn()}>
+        <ReviewCard
+          review={{
+            ...review,
+            verifyExitCode: 1,
+            autoDecision: {
+              decision: 'human',
+              gate: 'redline',
+              reasons: ['verify_not_passed', 'acceptance_not_all_pass'],
+              evaluatedAt: 1,
+              policyVersion: 'v1',
+              contractId: 'c1',
+              contractVersion: 1,
+              contractRevision: 0,
+              reportHash: 'h',
+            },
+          }}
+          acceptance={{
+            contractId: 'ac1',
+            version: 1,
+            revision: 0,
+            status: 'draft',
+            counts: { total: 2, pass: 1, fail: 1, pending: 0, waived: 0 },
+            verdict: 'fail',
+            topFailures: [{ text: '深链参数未校验', evidence: null }],
+          }}
+          onDone={vi.fn()}
+        />
+      </CommandProvider>,
+    )
+
+    expect(screen.getByText(/为什么需要我/)).toBeInTheDocument()
+    expect(screen.getByText(/校验未通过/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '通过' }))
+    const reason = screen.getByLabelText('通过理由') as HTMLTextAreaElement
+    expect(reason.value).toContain('校验未通过')
+    expect(reason.value).toContain('AC 1 项未过')
   })
 })
