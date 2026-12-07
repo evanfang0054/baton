@@ -3,8 +3,8 @@ spec_topic: m10-acceptance-auto-sign
 decision_summary: "M10 验收减负：人审一屏一键、dry-run 闸门原因、低风险自动代签 + 审计/digest/reopen；默认关闭、固定红线、总管仍不代批"
 design_approved: true
 user_approved_at: 2026-12-03T16:26:35+08:00
-gates: [design-approved]
-status: design-approved
+gates: [design-approved, user-review-passed]
+status: spec-approved
 spec_ref: 2026-11-23-m8-attention-gate-authority-design.md
 domain_terms:
   [
@@ -28,7 +28,7 @@ domain_terms:
 
 ## 0. 文档信息
 
-- **状态**：设计已确认（2026-12-03），待用户审阅本 spec。
+- **状态**：设计已确认（2026-12-03），spec 已审阅通过（2026-12-03）。
 - **范围**：`packages/protocol/**`、`packages/core/**`、`apps/daemon/**`、`apps/web/**`、数据库 migration 0018、测试与 `docs/**`。
 - **预期不改**：任务状态列表与转移语义；`task.status` 单写者；总管工具面与 prompt；交付 auto-gate 行为；工作区授权；AC 三表结构（仅 review 增加两列）；不新增依赖。
 - **不在范围**：`waiting_input` 提问代答；工具审批代签；交付 manual gate 代签；按项目配置“签字点”的 UI；批量通过；外部推送；跨任务统计报表；验收员置信度模型；DAG/多 worker；SDK session resume。
