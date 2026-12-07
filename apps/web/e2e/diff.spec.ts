@@ -164,6 +164,7 @@ test('opens the diff viewer on desktop', async ({ page }) => {
   await mockWorkspace(page)
   await page.goto('/?workspace=w1&task=t1')
 
+  await page.getByTestId('task-detail').getByRole('button', { name: '查看完整详情' }).click()
   await page.getByTestId('task-detail').getByRole('button', { name: '查看证据' }).click()
   await expect(page.getByRole('button', { name: '查看改动' })).toBeVisible()
   await page.getByRole('button', { name: '查看改动' }).click()
@@ -186,6 +187,7 @@ test('uses a full-screen sheet on mobile', async ({ page }) => {
   await mockWorkspace(page)
   await page.goto('/?workspace=w1&task=t1')
 
+  await page.getByTestId('mobile-task-scroll').getByRole('button', { name: '查看完整详情' }).click()
   await page.getByTestId('mobile-task-scroll').getByRole('button', { name: '查看证据' }).click()
   await page.getByTestId('mobile-task-scroll').getByRole('button', { name: '查看改动' }).click()
   const dialog = page.getByRole('dialog', { name: '改动详情' })

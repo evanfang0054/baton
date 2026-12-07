@@ -66,7 +66,7 @@ test('敏感路径任务保持人审并预填通过理由', async ({ page }) => 
   await board.getByText('敏感任务').click()
 
   await expect(page.getByText('为什么需要我')).toBeVisible()
-  await expect(page.getByText('改动命中敏感路径')).toBeVisible()
+  await expect(page.getByText('改动命中敏感路径').first()).toBeVisible()
   await expect(page.getByText('自动通过')).toHaveCount(0)
 
   await page.getByTestId('task-detail').getByRole('button', { name: '通过' }).click()

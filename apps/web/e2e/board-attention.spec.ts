@@ -78,7 +78,7 @@ test('needs me filter, stale and review card', async ({ page }) => {
   await expect(board.getByText(/超过 30 分钟/)).toBeVisible()
 
   await board.getByText('待验收任务').click()
-  await expect(page.getByText('初步验收：PASS')).toBeVisible()
+  await expect(page.getByRole('region', { name: /验收成果/ })).toBeVisible()
   await expect(page.getByTestId('task-detail').getByRole('button', { name: '通过' })).toBeVisible()
   await page.getByTestId('task-detail').getByRole('button', { name: '通过' }).click()
 

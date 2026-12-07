@@ -32,11 +32,13 @@ test('review card opens evidence and AC override sends reason', async ({ page })
 
   await page.goto('/?workspace=w1&delivery=d1')
   await expect(
-    page.getByRole('button', { name: '打开任务 待验收任务' }).getByText('AC 2/3'),
+    page.getByRole('button', { name: '验收任务 待验收任务' }).getByText('AC 2/3 · 1 未过'),
   ).toBeVisible()
-  await page.getByRole('button', { name: '查看证据' }).click()
+  await page.getByRole('button', { name: '验收任务 待验收任务' }).click()
+  const card = page.getByRole('dialog', { name: '验收' })
+  await card.getByRole('button', { name: '详情' }).click()
   const detail = page.getByTestId('task-detail')
-  await detail.getByRole('button', { name: '查看证据' }).click()
+  await detail.getByRole('button', { name: '查看完整详情' }).click()
   await detail.getByRole('button', { name: '修改验收项' }).click()
   await expect(page.getByRole('heading', { name: '验收清单' })).toBeVisible()
   await detail.getByRole('button', { name: '通过' }).click()
