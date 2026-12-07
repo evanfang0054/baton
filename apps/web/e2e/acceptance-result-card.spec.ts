@@ -132,7 +132,7 @@ test('details stay collapsed until requested', async ({ page }) => {
   const detail = page.getByTestId('task-detail')
   await expect(detail.getByRole('region', { name: /验收成果/ })).toBeVisible()
   await expect(detail.getByText('验收报告')).toHaveCount(0)
-  await detail.getByRole('button', { name: '查看完整详情' }).click()
+  await detail.getByRole('button', { name: '详情' }).click()
   await expect(detail.getByText('验收报告')).toBeVisible()
   await page.screenshot({
     path: 'docs/evidence/2026-12-07-m11-acceptance-card/result-card-details.png',
@@ -159,6 +159,6 @@ test('mobile shows the result card first', async ({ page }) => {
   await page.screenshot({
     path: 'docs/evidence/2026-12-07-m11-acceptance-card/result-card-mobile.png',
   })
-  await scroll.getByRole('button', { name: '查看完整详情' }).click()
+  await scroll.getByRole('button', { name: '详情' }).click()
   await expect(scroll.getByText('验收报告')).toBeVisible()
 })
