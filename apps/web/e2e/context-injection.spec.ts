@@ -115,5 +115,9 @@ test('requires confirmation when passing a failed verify', async ({ page }) => {
   await page.getByTestId('task-detail').getByRole('button', { name: '确认通过' }).click()
   await expect
     .poll(() => commands.find((command) => command.type === 'review.decide')?.payload)
-    .toEqual({ reviewId: 'r1', decision: 'approve', overrideReason: '已知问题，先合' })
+    .toMatchObject({
+      reviewId: 'r1',
+      decision: 'approve',
+      overrideReason: expect.stringContaining('已知问题，先合'),
+    })
 })

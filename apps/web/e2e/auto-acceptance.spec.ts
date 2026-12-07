@@ -47,9 +47,7 @@ test('低风险任务自动通过后显示自动通过且不再要求人审', as
   await board.getByText('任务', { exact: true }).click()
   await expect(page.getByTestId('task-detail')).toBeVisible()
   await expect(page.getByText('为什么需要我')).toHaveCount(0)
-  await expect(page.getByTestId('task-detail').getByRole('button', { name: '通过' })).toHaveCount(
-    0,
-  )
+  await expect(page.getByTestId('task-detail').getByRole('button', { name: '通过' })).toHaveCount(0)
 })
 
 test('敏感路径任务保持人审并预填通过理由', async ({ page }) => {

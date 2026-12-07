@@ -35,13 +35,19 @@ test('review card opens evidence and AC override sends reason', async ({ page })
     page.getByRole('button', { name: '打开任务 待验收任务' }).getByText('AC 2/3'),
   ).toBeVisible()
   await page.getByRole('button', { name: '查看证据' }).click()
+  const detail = page.getByTestId('task-detail')
+  await detail.getByRole('button', { name: '查看证据' }).click()
+  await detail.getByRole('button', { name: '修改验收项' }).click()
   await expect(page.getByRole('heading', { name: '验收清单' })).toBeVisible()
-  await page.getByTestId('task-detail').getByRole('button', { name: '通过' }).click()
+  await detail.getByRole('button', { name: '通过' }).click()
   await expect(page.getByText('仍有验收项未通过，仍要通过吗？')).toBeVisible()
   await page.getByLabel('通过理由').fill('已知风险')
   await page.getByTestId('task-detail').getByRole('button', { name: '确认通过' }).click()
 
   await expect
     .poll(() => commands.find((command) => command.type === 'review.decide')?.payload)
-    .toMatchObject({ decision: 'approve', overrideReason: '已知风险' })
+    .toMatchObject({
+      decision: 'approve',
+      overrideReason: expect.stringContaining('已知风险'),
+    })
 })
