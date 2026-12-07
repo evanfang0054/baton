@@ -151,7 +151,7 @@ export function TaskHistory({
                         验收 · 退出码 {item.review.verifyExitCode}
                       </span>
                       <span className="text-muted">
-                        {item.review.decidedBy === 'auto'
+                        {item.review.decidedBy === 'auto' && item.review.verdict === 'approved'
                           ? '自动通过'
                           : item.review.verdict === 'approved'
                             ? '通过'

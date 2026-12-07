@@ -52,6 +52,22 @@ describe('TaskCard', () => {
     expect(screen.getAllByText('待验收')).toHaveLength(1)
   })
 
+  it('shows the auto-accepted badge on done cards', () => {
+    render(
+      <TaskCard
+        task={{
+          ...task,
+          status: 'done',
+          attention: 'none',
+          waitingReason: null,
+          autoAccepted: true,
+        }}
+        onSelect={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('自动通过')).toBeInTheDocument()
+  })
+
   it('shows stale text and opens the scene without selecting the task', async () => {
     const onSelect = vi.fn()
     const onOpenScene = vi.fn()

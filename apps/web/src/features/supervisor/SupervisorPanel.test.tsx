@@ -140,6 +140,15 @@ describe('SupervisorPanel', () => {
                   action: { type: 'open_review' },
                 },
               ],
+              autoAccepted: [
+                {
+                  taskId: 't2',
+                  title: '自动通过任务',
+                  reviewId: 'r2',
+                  decidedAt: 1,
+                  reasonSummary: '全部闸门通过',
+                },
+              ],
             },
           },
           status: 'ok',
@@ -148,10 +157,12 @@ describe('SupervisorPanel', () => {
         },
       ],
     })
-    renderPanel()
+    const send = vi.fn().mockResolvedValue(undefined)
+    renderPanel(send)
 
     expect(await screen.findByText(/本轮汇报 · 11\/24 10:00/)).toBeVisible()
     expect(screen.getByText('登录页修复')).toBeVisible()
+    expect(screen.getByText('自动通过任务')).toBeVisible()
     expect(screen.queryByRole('heading', { name: '本轮汇报' })).toBeNull()
     expect(screen.queryByRole('button', { name: '生成汇报' })).toBeNull()
     expect(screen.queryByRole('button', { name: '历史' })).toBeNull()
@@ -159,6 +170,9 @@ describe('SupervisorPanel', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '去验收' }))
     expect(useAppStore.getState().activeTaskId).toBe('t1')
+
+    await userEvent.click(screen.getByRole('button', { name: '撤回' }))
+    expect(send).toHaveBeenCalledWith({ type: 'task.reopen', payload: { taskId: 't2' } })
   })
 
   it('marks the latest digest notice read while the panel is open', async () => {

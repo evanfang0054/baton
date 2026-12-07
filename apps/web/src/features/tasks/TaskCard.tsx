@@ -56,6 +56,12 @@ export function TaskCard({
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
         <StatusChip status={task.status} />
+        {task.autoAccepted ? (
+          <span className="inline-flex items-center gap-1" title="自动验收通过，可 reopen 撤回">
+            <BadgeCheck size={12} aria-hidden="true" />
+            自动通过
+          </span>
+        ) : null}
         <Chip size="sm" variant="soft" color="default">
           {task.engine}
         </Chip>

@@ -70,6 +70,7 @@ export function SupervisorMessageList({
   onOpenTask,
   onOpenDrawing,
   onApplyProposal,
+  onReopenTask,
 }: {
   messages: SupervisorMessageRecord[]
   stream: SupervisorStreamProjection
@@ -83,6 +84,7 @@ export function SupervisorMessageList({
   onOpenTask?: (taskId: string) => void
   onOpenDrawing?: (deliveryId: string, artifactId: string) => void
   onApplyProposal?: (proposalId: string) => Promise<boolean> | boolean | void
+  onReopenTask?: (taskId: string) => void
 }) {
   const logRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
@@ -131,6 +133,7 @@ export function SupervisorMessageList({
           onOpenTask={onOpenTask}
           onOpenDrawing={onOpenDrawing}
           onApplyProposal={onApplyProposal}
+          onReopenTask={onReopenTask}
           digestActions={message.id === latestDigestId}
         />
       ))}
