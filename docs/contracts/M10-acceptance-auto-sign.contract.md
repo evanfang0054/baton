@@ -6,18 +6,18 @@
 
 ## Definition of Done
 
-- [ ] 默认关闭零行为变化：`policy.autoAcceptance.enabled=false`（默认）时，review 完成后任务仍停在 `review`，不产生 `review.auto_approve` 审计，不执行 approve；现有验收相关测试全部通过。
-- [ ] 生效条件严格：只有 `workspace.trusted=true`、`policy.autopilot.enabled=true`、`policy.autoAcceptance.enabled=true`、`killSwitch=false` 同时成立才可能代签；缺任一条件时 `evaluateAutoAcceptance` 返回 `human` 且 reasons 含对应 code（`workspace_untrusted` / `autopilot_off` / `auto_acceptance_off` / `kill_switch`）。
-- [ ] 低风险全过代签：fixture 满足 verify exit 0、AC 1-8 条且全部 pass、验收员 verdict=pass、无红线时，代签执行 approve；任务变 `done`，`review.decidedBy='auto'`，审计 `review.auto_approve` 含 gate、reasons、policyVersion、contractId/version/revision、reportHash。
-- [ ] 红线逐项强制人审：以下每一项单独命中时任务保持 `review`，`decision='human'`，reasons 含对应 code：verify 非 0、`VERIFY_SKIPPED`、AC 缺失、AC fail、AC pending、验收员 fail/incomplete、artifact missing、open annotation、diff 不可用、文件数 >20、±行数 >800、auth/payment/security/config/.github/migrations/依赖清单/CI 路径、delivery 任务、verifier 任务、历史人审或 reopen、worktree 缺失、policy 读取失败。
-- [ ] 阈值边界可二分：20 文件且 800 行 → 允许；21 文件或 801 行 → 人审；路径匹配大小写、相对路径、越界路径的行为与 spec §5.2 一致。
-- [ ] dry-run 可验证：开关关闭时仍持久化 `review.autoDecision` 且 UI 可读；不写 `review.auto_approve` 审计、不改变任务状态；旧 review（`auto_decision_json=NULL`）按未评估处理，ReviewCard 回退正常。
-- [ ] 人审一屏可验证：有红线时 ReviewCard 显示“为什么需要我”原因句；证据默认收起；无红线时点击一次「通过」即发送一次 `review.decide`；有红线时确认区理由已预填且可编辑，确认按钮可用；AC 编辑默认折叠；移动端不提供 AC 编辑且证据可展开。
-- [ ] 自动记录与撤回：代签后任务历史出现“自动验收通过”及原因摘要；digest 的 `autoAccepted` 含该任务与计数；点撤回调用 `task.reopen`，任务回 `queued`，下一轮 review 因 `prior_human_decision` 强制人审。
-- [ ] 交付与总管边界：交付任务不触发新代签（manual gate 人审；gate=auto 仍由现有 delivery auto-gate 处理）；`origin='supervisor-review'` 任务不代签；supervisor 工具列表与 prompt 快照不含 approve/reject，工具数不变。
-- [ ] 数据与兼容：migration 0018 在 fixture DB 升级成功，`review.decided_by`、`review.auto_decision_json` 可空；旧 `decided_by=NULL` 按人审处理；旧 digest 缺 `autoAccepted` 按空数组解析；drop 两列回滚不破坏现有 review。
-- [ ] 工程门禁：`pnpm verify`、`pnpm verify:full`、`pnpm pack:check`、`pnpm check:boundaries`、`pnpm check:protocol`、`pnpm format:check` 全部退出码 0；新增 core 模块覆盖率 ≥80%；无新增依赖。
-- [ ] 证据完整：Playwright 覆盖低风险代签、红线人审、开关关闭、reopen 四条；ego-lite + 真实 Claude 覆盖一条低风险代签与一条敏感路径人审；证据落 `docs/evidence/2026-12-03-m10-auto-acceptance/` 并按脱敏规则处理。
+- [x] 默认关闭零行为变化：`policy.autoAcceptance.enabled=false`（默认）时，review 完成后任务仍停在 `review`，不产生 `review.auto_approve` 审计，不执行 approve；现有验收相关测试全部通过。
+- [x] 生效条件严格：只有 `workspace.trusted=true`、`policy.autopilot.enabled=true`、`policy.autoAcceptance.enabled=true`、`killSwitch=false` 同时成立才可能代签；缺任一条件时 `evaluateAutoAcceptance` 返回 `human` 且 reasons 含对应 code（`workspace_untrusted` / `autopilot_off` / `auto_acceptance_off` / `kill_switch`）。
+- [x] 低风险全过代签：fixture 满足 verify exit 0、AC 1-8 条且全部 pass、验收员 verdict=pass、无红线时，代签执行 approve；任务变 `done`，`review.decidedBy='auto'`，审计 `review.auto_approve` 含 gate、reasons、policyVersion、contractId/version/revision、reportHash。
+- [x] 红线逐项强制人审：以下每一项单独命中时任务保持 `review`，`decision='human'`，reasons 含对应 code：verify 非 0、`VERIFY_SKIPPED`、AC 缺失、AC fail、AC pending、验收员 fail/incomplete、artifact missing、open annotation、diff 不可用、文件数 >20、±行数 >800、auth/payment/security/config/.github/migrations/依赖清单/CI 路径、delivery 任务、verifier 任务、历史人审或 reopen、worktree 缺失、policy 读取失败。
+- [x] 阈值边界可二分：20 文件且 800 行 → 允许；21 文件或 801 行 → 人审；路径匹配大小写、相对路径、越界路径的行为与 spec §5.2 一致。
+- [x] dry-run 可验证：开关关闭时仍持久化 `review.autoDecision` 且 UI 可读；不写 `review.auto_approve` 审计、不改变任务状态；旧 review（`auto_decision_json=NULL`）按未评估处理，ReviewCard 回退正常。
+- [x] 人审一屏可验证：有红线时 ReviewCard 显示“为什么需要我”原因句；证据默认收起；无红线时点击一次「通过」即发送一次 `review.decide`；有红线时确认区理由已预填且可编辑，确认按钮可用；AC 编辑默认折叠；移动端不提供 AC 编辑且证据可展开。
+- [x] 自动记录与撤回：代签后任务历史出现“自动验收通过”及原因摘要；digest 的 `autoAccepted` 含该任务与计数；点撤回调用 `task.reopen`，任务回 `queued`，下一轮 review 因 `prior_human_decision` 强制人审。
+- [x] 交付与总管边界：交付任务不触发新代签（manual gate 人审；gate=auto 仍由现有 delivery auto-gate 处理）；`origin='supervisor-review'` 任务不代签；supervisor 工具列表与 prompt 快照不含 approve/reject，工具数不变。
+- [x] 数据与兼容：migration 0018 在 fixture DB 升级成功，`review.decided_by`、`review.auto_decision_json` 可空；旧 `decided_by=NULL` 按人审处理；旧 digest 缺 `autoAccepted` 按空数组解析；drop 两列回滚不破坏现有 review。
+- [x] 工程门禁：`pnpm verify`、`pnpm verify:full`、`pnpm pack:check`、`pnpm check:boundaries`、`pnpm check:protocol`、`pnpm format:check` 全部退出码 0；新增 core 模块覆盖率 ≥80%；无新增依赖。
+- [ ] 证据完整：Playwright 覆盖低风险代签、红线人审、开关关闭、reopen 四条；ego-lite + 真实 Claude 覆盖一条低风险代签与一条敏感路径人审；证据落 `docs/evidence/2026-12-03-m10-auto-acceptance/` 并按脱敏规则处理。（真实链路因推理网关 503 阻塞，见 `docs/evidence/2026-12-03-m10-auto-acceptance/README.md`）
 
 ## Boundary Conditions
 

@@ -29,13 +29,24 @@ pnpm exec playwright test apps/web/e2e/auto-acceptance.spec.ts
 
 ## 真实链路（ego-lite + Claude）
 
-状态：见下方执行结论。
+状态：**blocked（推理网关不可用）**。
 
-- 低风险真实任务：待执行或已记录阻塞原因。
-- 敏感路径真实任务：待执行或已记录阻塞原因。
-- 截图只保留脱敏后的页面；不写真实账号、token、绝对路径。
+执行步骤：
+
+1. 新建临时工作区 `m10-auto-demo`（git 仓库，仅 `package.json` 与 `README.md`），注册并信任。
+2. 通过自动化接口开启 `autopilot` 与 `autoAcceptance`。
+3. 通过 WS 创建任务：写 `m10-demo.txt`，校验命令 `test -f m10-demo.txt && grep -qx ok m10-demo.txt`，`workspaceMode=main`。
+4. 两次尝试都在 Claude 回合失败：
+   - 第一次会话事件：`API Error: 503 所有供应商已熔断，无可用渠道. ... check your inference gateway (127.0.0.1:15721)`，随后 `RUN_ERROR claude turn failed`。
+   - 第二次任务进入 `running` 约 3 分钟后仍失败，`lastFailure.lastError = claude turn failed`，未生成 review。
+5. 未发生自动验收，因此没有真实的 `review.auto_approve` / digest 截图可取证。
+
+阻塞点：本机 Claude 推理网关（`127.0.0.1:15721`）返回 503，所有供应商熔断；不是 M10 代码路径失败。
+
+清理：临时工作区已关闭 `autopilot` 与 `autoAcceptance` 并取消信任。
 
 ## 脱敏检查
 
 - 自动化证据使用 `m6-helpers` 固定数据；任务/项目/路径均为虚构值。
 - 截图未包含浏览器地址栏、账号名、token 或本机绝对路径。
+- 真实链路只记录网关错误摘要，不写凭据、请求头或本机路径。

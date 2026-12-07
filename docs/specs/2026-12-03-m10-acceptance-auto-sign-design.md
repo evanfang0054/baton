@@ -4,7 +4,7 @@ decision_summary: "M10 验收减负：人审一屏一键、dry-run 闸门原因�
 design_approved: true
 user_approved_at: 2026-12-03T16:26:35+08:00
 gates: [design-approved, user-review-passed]
-status: spec-approved
+status: implemented
 spec_ref: 2026-11-23-m8-attention-gate-authority-design.md
 domain_terms:
   [
