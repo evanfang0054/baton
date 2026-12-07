@@ -11,6 +11,7 @@ import { hashPolicy } from '../automation/version.js'
 import { listAnnotations, listWorkspaceAnnotations } from '../db/delivery-repositories.js'
 import {
   getReview,
+  getReviewByTask,
   getReviewDiff,
   getTaskDetail,
   getWorkspace,
@@ -41,10 +42,10 @@ function hasPriorHumanDecision(db: Db, taskId: string): boolean {
   )
   if (priorHumanReview) return true
 
-  // reopen 不写独立审计：用状态历史识别 done/cancelled → queued，避免机器循环代签。
+  // reopen 的 transition 落在 todo（不是 queued）；用 previousStatus 识别 done/cancelled → todo/queued。
   return listTaskStatusHistory(db, taskId, 1000).items.some(
     (item) =>
-      item.status === 'queued' &&
+      (item.status === 'todo' || item.status === 'queued') &&
       (item.previousStatus === 'done' || item.previousStatus === 'cancelled'),
   )
 }
@@ -84,7 +85,7 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
       reportHash: null,
     }
     setReviewAutoDecision(deps.db, reviewId, decision)
-    deps.logger?.warn({ event: 'auto_sign.facts_unavailable', reviewId, reason }, message)
+    deps.logger?.warn({ event: 'auto_sign.evaluation_failed', reviewId, reason }, message)
     return decision
   }
 
@@ -92,8 +93,12 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
     const task = getTaskDetail(deps.db, taskId)?.task
     const review = getReview(deps.db, reviewId)
     if (!task || !review || review.taskId !== taskId) return null
+    // 只评估当前轮 review；过期 review 的 facts 会混入新合同，必须 fail-closed。
+    if (getReviewByTask(deps.db, taskId)?.id !== reviewId) return null
     // 人已经决定后不再写一份可能相反的 dry-run 决策，避免 UI 误读。
     if (review.verdict !== null) return null
+    // 一个 review 只评估一次，避免重复观察覆盖原决策。
+    if (review.autoDecision) return review.autoDecision
 
     const workspace = getWorkspace(deps.db, task.workspaceId)
     if (!workspace) return persistUnavailable(reviewId, 'facts_unavailable', 'workspace not found')
@@ -107,13 +112,14 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
     } catch (error) {
       return persistUnavailable(
         reviewId,
-        'evaluation_error',
+        'facts_unavailable',
         error instanceof Error ? error.message : 'policy read failed',
       )
     }
 
     try {
       const acceptance = getAcceptanceResponse(deps.db, task, deps.config)
+      const runMatches = acceptance?.run?.reviewId === reviewId
       const diff = getReviewDiff(deps.db, reviewId)
       const facts = AutoAcceptanceFacts.parse({
         policy: {
@@ -128,7 +134,8 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
           status: task.status,
           isVerifierTask: task.origin?.source === 'supervisor-review',
           deliveryId: task.deliveryId ?? null,
-          hasWorktree: Boolean(task.worktreePath),
+          // main 模式没有 worktree 是正常路径；只有 worktree 模式缺路径才 fail-closed。
+          hasWorktree: task.workspaceMode !== 'worktree' || Boolean(task.worktreePath),
           hasPriorHumanDecision: hasPriorHumanDecision(deps.db, task.id),
         },
         review: {
@@ -138,18 +145,19 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
           verdict: review.verdict,
         },
         verifier: {
-          runStatus: acceptance?.run?.status ?? null,
-          verdict: acceptance?.run?.verdict ?? null,
+          runStatus: runMatches ? (acceptance?.run?.status ?? null) : null,
+          verdict: runMatches ? (acceptance?.run?.verdict ?? null) : null,
         },
-        acceptance: acceptance
-          ? {
-              contractId: acceptance.contract.id,
-              contractVersion: acceptance.contract.version,
-              contractRevision: acceptance.contract.revision,
-              ...acceptance.report.acceptance.counts,
-              reportHash: acceptance.report.hash ?? null,
-            }
-          : null,
+        acceptance:
+          acceptance && runMatches
+            ? {
+                contractId: acceptance.contract.id,
+                contractVersion: acceptance.contract.version,
+                contractRevision: acceptance.contract.revision,
+                ...acceptance.report.acceptance.counts,
+                reportHash: acceptance.report.hash ?? null,
+              }
+            : null,
         artifactsMissing: [],
         annotations: {
           openTaskCount: countOpenAnnotationsForTask(deps.db, task),

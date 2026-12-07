@@ -31,6 +31,7 @@ function fixture(
     verifier?: 'pass' | 'fail'
     captureFailed?: boolean
     invalidPolicy?: boolean
+    priorHuman?: boolean
   } = {},
 ) {
   const handle = createTestRuntime({ trusted: true })
@@ -52,6 +53,18 @@ function fixture(
     .prepare('update task set status = ?, worktree_path = ? where id = ?')
     .run('review', workspace, handle.seeded.taskId)
   handle.database.db.transaction((tx) => {
+    if (options.priorHuman) {
+      insertReview(tx, {
+        id: 'r0',
+        taskId: handle.seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: 'old',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+      updateReviewVerdict(tx, 'r0', 'rejected', 1, 'human')
+    }
     insertReview(tx, {
       id: 'r1',
       taskId: handle.seeded.taskId,
@@ -181,19 +194,7 @@ describe('auto sign service dry-run', () => {
   })
 
   it('blocks when the task has a prior human decision', () => {
-    const { handle } = fixture()
-    handle.database.db.transaction((tx) => {
-      insertReview(tx, {
-        id: 'r0',
-        taskId: handle.seeded.taskId,
-        verdict: null,
-        verifyExitCode: 0,
-        verifyOutput: 'ok',
-        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
-        decidedAt: null,
-      })
-      updateReviewVerdict(tx, 'r0', 'rejected', 1, 'human')
-    })
+    const { handle } = fixture({ priorHuman: true })
     const decision = serviceFor(handle).evaluate(handle.seeded.taskId, 'r1')
     expect(decision?.reasons).toContain('prior_human_decision')
   })
@@ -202,7 +203,75 @@ describe('auto sign service dry-run', () => {
     const { handle } = fixture({ invalidPolicy: true })
     const decision = serviceFor(handle).evaluate(handle.seeded.taskId, 'r1')
     expect(decision?.decision).toBe('human')
-    expect(decision?.reasons).toContain('evaluation_error')
-    expect(getReview(handle.database.db, 'r1')?.autoDecision?.reasons).toContain('evaluation_error')
+    expect(decision?.reasons).toContain('facts_unavailable')
+    expect(getReview(handle.database.db, 'r1')?.autoDecision?.reasons).toContain(
+      'facts_unavailable',
+    )
+  })
+
+  it('allows a main-mode task without a worktree', () => {
+    const { handle } = fixture()
+    handle.database.raw
+      .prepare('update task set workspace_mode = ?, worktree_path = null where id = ?')
+      .run('main', handle.seeded.taskId)
+    const decision = serviceFor(handle).evaluate(handle.seeded.taskId, 'r1')
+    expect(decision?.decision).toBe('auto_approve')
+  })
+
+  it('does not evaluate a stale review', () => {
+    const { handle } = fixture()
+    handle.database.db.transaction((tx) => {
+      insertReview(tx, {
+        id: 'r0',
+        taskId: handle.seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: 'old',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+      insertReview(tx, {
+        id: 'r2',
+        taskId: handle.seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: 'newest',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+    })
+    expect(serviceFor(handle).evaluate(handle.seeded.taskId, 'r0')).toBeNull()
+    expect(getReview(handle.database.db, 'r0')?.autoDecision).toBeNull()
+  })
+
+  it('evaluates a review only once', () => {
+    const { handle } = fixture()
+    const service = serviceFor(handle)
+    const first = service.evaluate(handle.seeded.taskId, 'r1')
+    const second = service.evaluate(handle.seeded.taskId, 'r1')
+    expect(second).toEqual(first)
+    expect(getReview(handle.database.db, 'r1')?.autoDecision?.evaluatedAt).toBe(first?.evaluatedAt)
+  })
+
+  it('blocks after a reopen recorded in status history', () => {
+    const { handle } = fixture()
+    handle.database.raw
+      .prepare(
+        `insert into ws_event (id, type, payload_json, ts, task_id)
+         values (?, 'task.status', ?, 1, ?)`,
+      )
+      .run(
+        'evt-reopen',
+        JSON.stringify({
+          taskId: handle.seeded.taskId,
+          status: 'todo',
+          previousStatus: 'done',
+          retryCount: 0,
+          updatedAt: 1,
+        }),
+        handle.seeded.taskId,
+      )
+    const decision = serviceFor(handle).evaluate(handle.seeded.taskId, 'r1')
+    expect(decision?.reasons).toContain('prior_human_decision')
   })
 })
