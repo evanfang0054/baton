@@ -51,8 +51,8 @@ function whyMeText(decision: ReviewView['autoDecision']): string {
   if (decision.decision === 'auto_approve') return '自动验收条件已满足，等待系统处理。'
   const labels = [...new Set(decision.reasons.map((reason) => REASON_LABELS[reason]))]
   if (labels.length === 0) return '需要你最终确认。'
-  if (labels.length <= 3) return labels.join('；')
-  return `${labels.slice(0, 3).join('；')}；另有 ${labels.length - 3} 项`
+  if (labels.length <= 5) return labels.join('；')
+  return `${labels.slice(0, 5).join('；')}；另有 ${labels.length - 5} 项`
 }
 
 function overrideReasonPrefill(
