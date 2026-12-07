@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`evaluateAutoAcceptance > snapshots all-pass decision 1`] = `
+{
+  "contractId": "c1",
+  "contractRevision": 1,
+  "contractVersion": 1,
+  "decision": "auto_approve",
+  "evaluatedAt": 1000,
+  "gate": null,
+  "policyVersion": "v1",
+  "reasons": [],
+  "reportHash": "h1",
+}
+`;
+
+exports[`evaluateAutoAcceptance > snapshots multi-reason decision 1`] = `
+{
+  "contractId": "c1",
+  "contractRevision": 1,
+  "contractVersion": 1,
+  "decision": "human",
+  "evaluatedAt": 1000,
+  "gate": "prefilter",
+  "policyVersion": "v1",
+  "reasons": [
+    "auto_acceptance_off",
+    "verifier_not_pass",
+    "sensitive_path",
+  ],
+  "reportHash": "h1",
+}
+`;

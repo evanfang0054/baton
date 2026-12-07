@@ -51,6 +51,11 @@ function evaluate(mutate: (facts: Facts) => void = () => {}) {
   return evaluateAutoAcceptance(facts, 1_000)
 }
 
+function setFiles(facts: Facts, files: Facts['diff']['files']) {
+  facts.diff.files = files
+  facts.diff.filesChanged = files.length
+}
+
 describe('evaluateAutoAcceptance', () => {
   it('auto approves when all gates pass', () => {
     const decision = evaluate()
@@ -85,22 +90,32 @@ describe('evaluateAutoAcceptance', () => {
     ['verify_not_passed', (f: Facts) => (f.review.verifyExitCode = 1)],
     ['open_annotations', (f: Facts) => (f.annotations.openTaskCount = 1)],
     ['diff_unavailable', (f: Facts) => (f.diff.available = false)],
-    ['diff_too_large', (f: Facts) => (f.diff.filesChanged = 21)],
+    [
+      'diff_too_large',
+      (f: Facts) =>
+        setFiles(
+          f,
+          Array.from({ length: 21 }, (_, index) => ({
+            path: `src/file-${index}.ts`,
+            status: 'modified',
+          })),
+        ),
+    ],
     [
       'sensitive_path',
-      (f: Facts) => (f.diff.files = [{ path: 'src/auth/login.ts', status: 'modified' }]),
+      (f: Facts) => setFiles(f, [{ path: 'src/auth/login.ts', status: 'modified' }]),
     ],
     [
       'dependency_change',
-      (f: Facts) => (f.diff.files = [{ path: 'package.json', status: 'modified' }]),
+      (f: Facts) => setFiles(f, [{ path: 'package.json', status: 'modified' }]),
     ],
     [
       'migration_change',
-      (f: Facts) => (f.diff.files = [{ path: 'migrations/0001.sql', status: 'added' }]),
+      (f: Facts) => setFiles(f, [{ path: 'migrations/0001.sql', status: 'added' }]),
     ],
     [
       'ci_change',
-      (f: Facts) => (f.diff.files = [{ path: '.github/workflows/ci.yml', status: 'modified' }]),
+      (f: Facts) => setFiles(f, [{ path: '.github/workflows/ci.yml', status: 'modified' }]),
     ],
   ])('blocks %s', (reason, mutate) => {
     const decision = evaluate(mutate)
@@ -110,7 +125,13 @@ describe('evaluateAutoAcceptance', () => {
 
   it('allows 20 files and 800 changed lines', () => {
     const decision = evaluate((facts) => {
-      facts.diff.filesChanged = 20
+      setFiles(
+        facts,
+        Array.from({ length: 20 }, (_, index) => ({
+          path: `src/file-${index}.ts`,
+          status: 'modified',
+        })),
+      )
       facts.diff.insertions = 400
       facts.diff.deletions = 400
     })
@@ -134,7 +155,7 @@ describe('evaluateAutoAcceptance', () => {
       '.github/workflows/ci.yml',
     ]) {
       const decision = evaluate((facts) => {
-        facts.diff.files = [{ path, status: 'modified' }]
+        setFiles(facts, [{ path, status: 'modified' }])
       })
       expect(decision.decision).toBe('human')
     }
@@ -150,10 +171,142 @@ describe('evaluateAutoAcceptance', () => {
   it('treats absolute or escaping paths as sensitive', () => {
     for (const path of ['/tmp/secret.ts', '../outside.ts']) {
       const decision = evaluate((facts) => {
-        facts.diff.files = [{ path, status: 'modified' }]
+        setFiles(facts, [{ path, status: 'modified' }])
       })
       expect(decision.decision).toBe('human')
       expect(decision.reasons).toContain('sensitive_path')
     }
+  })
+
+  it('treats windows drive-letter absolute paths as sensitive', () => {
+    const decision = evaluate((facts) => {
+      setFiles(facts, [{ path: 'C:\\repo\\src\\index.ts', status: 'modified' }])
+    })
+    expect(decision.decision).toBe('human')
+    expect(decision.reasons).toContain('sensitive_path')
+  })
+
+  it('blocks tasks that are not in review', () => {
+    const decision = evaluate((facts) => {
+      facts.task.status = 'done'
+    })
+    expect(decision.reasons).toContain('not_review')
+  })
+
+  it('accepts exactly 1 and 8 acceptance items', () => {
+    for (const total of [1, 8]) {
+      const decision = evaluate((facts) => {
+        facts.acceptance!.total = total
+        facts.acceptance!.pass = total
+      })
+      expect(decision.decision).toBe('auto_approve')
+    }
+  })
+
+  it('blocks zero or more than eight acceptance items', () => {
+    for (const total of [0, 9]) {
+      const decision = evaluate((facts) => {
+        facts.acceptance!.total = total
+        facts.acceptance!.pass = total
+      })
+      expect(decision.reasons).toContain('acceptance_missing')
+    }
+  })
+
+  it('matches sensitive paths case-insensitively', () => {
+    const decision = evaluate((facts) => {
+      setFiles(facts, [{ path: 'SRC/AUTH/Login.ts', status: 'modified' }])
+    })
+    expect(decision.reasons).toContain('sensitive_path')
+  })
+
+  it('blocks payment, security and config paths', () => {
+    for (const path of ['src/payment/pay.ts', 'src/security/key.ts', 'config/app.ts']) {
+      const decision = evaluate((facts) => {
+        setFiles(facts, [{ path, status: 'modified' }])
+      })
+      expect(decision.reasons).toContain('sensitive_path')
+    }
+  })
+
+  it('blocks open delivery annotations', () => {
+    const decision = evaluate((facts) => {
+      facts.annotations.openDeliveryCount = 1
+    })
+    expect(decision.reasons).toContain('open_annotations')
+  })
+
+  it('keeps the first gate and all reasons when multiple gates fail', () => {
+    const decision = evaluate((facts) => {
+      facts.policy.enabled = false
+      facts.verifier.verdict = 'fail'
+      setFiles(facts, [{ path: 'src/auth/login.ts', status: 'modified' }])
+    })
+    expect(decision.gate).toBe('prefilter')
+    expect(decision.reasons).toEqual(
+      expect.arrayContaining(['auto_acceptance_off', 'verifier_not_pass', 'sensitive_path']),
+    )
+  })
+
+  it('blocks renames whose old path is sensitive', () => {
+    const decision = evaluate((facts) => {
+      setFiles(facts, [{ path: 'src/login.ts', oldPath: 'auth/login.ts', status: 'renamed' }])
+    })
+    expect(decision.decision).toBe('human')
+    expect(decision.reasons).toContain('sensitive_path')
+  })
+
+  it('blocks control-plane and agent instruction changes', () => {
+    for (const path of [
+      '.baton/policy.json',
+      '.baton/skills/feature/SKILL.md',
+      '.baton/playbooks/standard.json',
+      'CLAUDE.md',
+      'AGENTS.md',
+      '.claude/settings.json',
+    ]) {
+      const decision = evaluate((facts) => {
+        setFiles(facts, [{ path, status: 'modified' }])
+      })
+      expect(decision.reasons).toContain('sensitive_path')
+    }
+  })
+
+  it('blocks nested and non-node dependency manifests', () => {
+    for (const path of [
+      'packages/app/yarn.lock',
+      'packages/app/package-lock.json',
+      'services/api/requirements.txt',
+      'go.mod',
+      'Cargo.toml',
+      'packages/app/pnpm-workspace.yaml',
+    ]) {
+      const decision = evaluate((facts) => {
+        setFiles(facts, [{ path, status: 'modified' }])
+      })
+      expect(decision.reasons).toContain('dependency_change')
+    }
+  })
+
+  it('blocks a partial diff file list', () => {
+    const decision = evaluate((facts) => {
+      facts.diff.filesChanged = 3
+      facts.diff.files = [{ path: 'src/index.ts', status: 'modified' }]
+    })
+    expect(decision.reasons).toContain('diff_unavailable')
+  })
+
+  it('snapshots all-pass decision', () => {
+    expect(evaluate()).toMatchSnapshot()
+  })
+
+  it('snapshots multi-reason decision', () => {
+    expect(
+      evaluate((facts) => {
+        facts.policy.enabled = false
+        facts.verifier.verdict = 'fail'
+        setFiles(facts, [{ path: 'src/auth/login.ts', status: 'modified' }])
+      }),
+    ).toMatchSnapshot()
   })
 })

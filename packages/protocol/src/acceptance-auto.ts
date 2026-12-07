@@ -96,7 +96,15 @@ export const AutoAcceptanceFacts = z.object({
     filesChanged: z.number().int().nonnegative(),
     insertions: z.number().int().nonnegative(),
     deletions: z.number().int().nonnegative(),
-    files: z.array(z.object({ path: z.string().min(1), status: z.string().min(1) })).max(500),
+    files: z
+      .array(
+        z.object({
+          path: z.string().min(1),
+          oldPath: z.string().min(1).optional(),
+          status: z.string().min(1),
+        }),
+      )
+      .max(500),
   }),
 })
 export type AutoAcceptanceFacts = z.infer<typeof AutoAcceptanceFacts>

@@ -27,7 +27,7 @@ M10 迭代中，用户提供了「自动驾驶」产品的代签模型，并反�
 - 新增工作区级 `policy.autoAcceptance.enabled`，默认 `false`；生效需同时满足 `workspace.trusted`、`policy.autopilot.enabled`、`!killSwitch`。
 - 代签由 daemon 的纯策略 `evaluateAutoAcceptance` 执行，不由总管执行；不新增 supervisor 工具，总管仍不能 approve/reject。
 - 只有三闸门全过才代签：程序预过滤 → 验收员事实 → 程序红线复核；任一失败/缺失/不确定都人审。
-- 固定红线：verify 未过/跳过、AC 空或 fail/pending、验收员非 pass、必需产物缺失、未处理标注、大 diff（>20 文件或 ±800 行）、敏感路径（auth/payment/security/config/CI/migrations/依赖清单）。
+- 固定红线：verify 未过/跳过、AC 空或 fail/pending、验收员非 pass、必需产物缺失、未处理标注、大 diff（>20 文件或 ±800 行）、敏感路径（auth/payment/security/config/CI/migrations/控制面/agent 指令/依赖清单；rename 的 oldPath 同样检查）。
 - 交付任务整体排除：manual gate 永远人审；gate=auto 继续走现有 delivery auto-gate。
 - 验收员任务排除；任务一旦有人审通过/打回/reopen 记录，后续强制人审。
 - 每次代签写审计（gate、reasons、policyVersion、contract/reportHash）；任务历史与 digest 可见；可一键 reopen。

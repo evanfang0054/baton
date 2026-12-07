@@ -62,4 +62,22 @@ describe('review auto acceptance persistence', () => {
     expect(review?.decidedBy).toBeNull()
     expect(review?.autoDecision).toBeNull()
   })
+
+  it('defaults decidedBy to human when not specified', () => {
+    const { db, raw } = createTestDb()
+    const seeded = seedTask(raw)
+    db.transaction((tx) => {
+      insertReview(tx, {
+        id: 'r1',
+        taskId: seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: '',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+    })
+    db.transaction((tx) => updateReviewVerdict(tx, 'r1', 'approved', 10))
+    expect(getReview(db, 'r1')?.decidedBy).toBe('human')
+  })
 })

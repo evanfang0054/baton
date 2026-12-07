@@ -111,7 +111,7 @@ M6-3 明确“自动验收/代验收”为非目标；M8 明确“总管不能�
 | D8 | 交付 | manual gate 永远人审；gate=auto 沿用现有 delivery auto-gate |
 | D9 | 重复 | 任务一旦有人审通过/打回/reopen 记录，下一轮强制人审 |
 | D10 | 大 diff | 文件数 > 20 或 `insertions + deletions > 800` 强制人审 |
-| D11 | 敏感路径 | `auth/`、`payment/`、`security/`、`.github/`、`config/`、`migrations/`、依赖清单/lockfile |
+| D11 | 敏感路径 | `auth/`、`payment/`、`security/`、`.github/`、`config/`、`migrations/`、依赖清单/lockfile、`.baton` 控制面、agent 指令文件 |
 | D12 | 未处理标注 | 任务关联 `open` 标注，或交付阶段 `openAnnotationCount > 0` |
 | D13 | 时机 | 验收员 run 完成后评估一次；失败/超时直接人审，不重试 |
 | D14 | 方案 | core 纯策略 + daemon 执行 + web 两切片（方案 A） |
@@ -200,10 +200,11 @@ M6-3 明确“自动验收/代验收”为非目标；M8 明确“总管不能�
 
 - 任意层级：`**/auth/**`、`**/payment/**`、`**/security/**`、`**/config/**`、`**/migrations/**`、`**/migration/**`
 - 仓库根：`.github/**`、`config/**`
-- 依赖：`package.json`、`**/package.json`、`pnpm-lock.yaml`、`**/pnpm-lock.yaml`、`pnpm-workspace.yaml`、`package-lock.json`、`yarn.lock`、`bun.lockb`
+- 控制面：`.baton/policy.json`、`.baton/skills/**`、`.baton/playbooks/**`、`.claude/**`、`**/CLAUDE.md`、`**/AGENTS.md`
+- 依赖：`package.json`、`**/package.json`、`pnpm-lock.yaml`、`**/pnpm-lock.yaml`、`pnpm-workspace.yaml`、`**/pnpm-workspace.yaml`、`package-lock.json`、`**/package-lock.json`、`yarn.lock`、`**/yarn.lock`、`bun.lockb`、`**/bun.lockb`、`requirements.txt`、`**/requirements.txt`、`go.mod`、`**/go.mod`、`Cargo.toml`、`**/Cargo.toml`
 - CI：`.github/**`、`**/.gitlab-ci.yml`、`**/Jenkinsfile`、`**/azure-pipelines.yml`、`**/.circleci/**`
 
-路径统一转为 workspace 相对路径、`/` 分隔、小写匹配；越界路径视为 `sensitive_path`。
+路径统一转为 workspace 相对路径、`/` 分隔、小写匹配；越界路径、Windows 盘符绝对路径视为 `sensitive_path`。rename/copy 必须同时检查 `path` 与 `oldPath`，避免从敏感目录改名绕过。diff 文件列表不足 `filesChanged` 时视为 `diff_unavailable`，不猜测放行。
 
 ### 5.3 人审 UX
 
@@ -346,11 +347,12 @@ ALTER TABLE review ADD COLUMN auto_decision_json TEXT;
   - 多原因 → 首个 gate + 全部 reasons；
   - 开关关闭但其余全过 → `human` + `auto_acceptance_off`（UI 文案可提示条件已满足）；
   - 开关关闭且红线命中 → reasons 同时包含开关与红线；
-  - 20/21 文件、800/801 行边界；
-  - 敏感路径每个分类；大小写/相对路径/越界路径；
+  - 20/21 文件、800/801 行、AC 1/8/9 边界；
+  - 敏感路径每个分类；大小写/相对路径/越界路径/Windows 盘符；rename/copy 的 oldPath；
+  - 控制面 `.baton` / `.claude` / `CLAUDE.md` / `AGENTS.md`；嵌套 lockfile 与非 Node 依赖；
   - 标注、历史人审、reopen、交付任务、验收员任务、worktree 缺失；
-  - diff 不可用、策略读取失败 → fail-closed。
-- 快照测试：facts → decision 的稳定 JSON。
+  - diff 不可用、部分文件列表、策略读取失败 → fail-closed。
+- 快照测试：facts → decision 的稳定 JSON（全过 + 多原因各一份）。
 
 ### 9.2 daemon 集成
 
@@ -438,3 +440,4 @@ ALTER TABLE review ADD COLUMN auto_decision_json TEXT;
 - 2026-12-03：第三轮 2 个决策：交付 manual gate 永远人审；有人审记录后禁用代签。
 - 2026-12-03：方案选择：A（core 纯策略 + daemon 执行 + web 两切片）。
 - 2026-12-03：设计逐节确认：边界与三闸门、人审 UX、数据/测试/切片均通过。
+- 2026-12-03：code review 修复：rename/copy oldPath 红线、`.baton`/`.claude`/agent 指令文件、嵌套与非 Node 依赖清单、Windows 盘符、部分 diff 列表 fail-closed、AC/大小写/多原因/开关关闭矩阵、snapshot、delivery auto-gate `decidedBy='auto'`、automation patch 合并 `autoAcceptance`、human 默认 `decidedBy` 断言。

@@ -24,6 +24,12 @@ const SENSITIVE_GLOBS = [
   'migrations/**',
   '**/migration/**',
   'migration/**',
+  '.baton/policy.json',
+  '.baton/skills/**',
+  '.baton/playbooks/**',
+  '.claude/**',
+  '**/CLAUDE.md',
+  '**/AGENTS.md',
 ]
 
 const DEPENDENCY_GLOBS = [
@@ -32,9 +38,19 @@ const DEPENDENCY_GLOBS = [
   'pnpm-lock.yaml',
   '**/pnpm-lock.yaml',
   'pnpm-workspace.yaml',
+  '**/pnpm-workspace.yaml',
   'package-lock.json',
+  '**/package-lock.json',
   'yarn.lock',
+  '**/yarn.lock',
   'bun.lockb',
+  '**/bun.lockb',
+  'requirements.txt',
+  '**/requirements.txt',
+  'go.mod',
+  '**/go.mod',
+  'Cargo.toml',
+  '**/Cargo.toml',
 ]
 
 const MIGRATION_GLOBS = ['**/migrations/**', 'migrations/**', '**/migration/**', 'migration/**']
@@ -52,11 +68,11 @@ function normalizePath(path: string): string {
 }
 
 function isEscaping(path: string): boolean {
-  return path.startsWith('/') || path.split('/').includes('..')
+  return path.startsWith('/') || /^[a-z]:\//.test(path) || path.split('/').includes('..')
 }
 
 function matchesAny(path: string, globs: string[]): boolean {
-  return globs.some((glob) => picomatch.isMatch(path, glob, { dot: true }))
+  return globs.some((glob) => picomatch.isMatch(path, glob.toLowerCase(), { dot: true }))
 }
 
 export function evaluateAutoAcceptance(
@@ -104,7 +120,11 @@ export function evaluateAutoAcceptance(
     add('redline', 'open_annotations')
   }
 
-  if (!facts.diff.available || (facts.diff.filesChanged > 0 && facts.diff.files.length === 0)) {
+  if (
+    !facts.diff.available ||
+    facts.diff.files.length < facts.diff.filesChanged ||
+    (facts.diff.filesChanged > 0 && facts.diff.files.length === 0)
+  ) {
     add('redline', 'diff_unavailable')
   } else {
     if (facts.diff.filesChanged > AUTO_ACCEPTANCE_MAX_FILES) add('redline', 'diff_too_large')
@@ -112,16 +132,22 @@ export function evaluateAutoAcceptance(
       add('redline', 'diff_too_large')
     }
 
-    for (const file of facts.diff.files) {
-      const path = normalizePath(file.path)
+    const checkPath = (rawPath: string) => {
+      const path = normalizePath(rawPath)
       if (isEscaping(path)) {
         add('redline', 'sensitive_path')
-        continue
+        return
       }
       if (matchesAny(path, SENSITIVE_GLOBS)) add('redline', 'sensitive_path')
       if (matchesAny(path, DEPENDENCY_GLOBS)) add('redline', 'dependency_change')
       if (matchesAny(path, MIGRATION_GLOBS)) add('redline', 'migration_change')
       if (matchesAny(path, CI_GLOBS)) add('redline', 'ci_change')
+    }
+
+    for (const file of facts.diff.files) {
+      checkPath(file.path)
+      // rename/copy 的旧路径同样要过红线，否则 auth/ 改名出去即可绕过。
+      if (file.oldPath) checkPath(file.oldPath)
     }
   }
 
