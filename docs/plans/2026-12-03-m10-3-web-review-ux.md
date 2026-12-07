@@ -4,7 +4,7 @@ spec_topic: m10-acceptance-auto-sign
 task_count: 2
 estimated_phases: [tests, implementation, verification]
 dod: "ReviewCard 一屏结论、证据收起、override 预填、AC 编辑折叠；桌面/移动端可用；不新增页面"
-status: active
+status: completed
 ---
 
 # M10 Plan 3：Web 人审减负
@@ -36,7 +36,7 @@ Seam: `ReviewCard` 渲染 `autoDecision`
 - Consumes: `Review.autoDecision`（`AutoAcceptanceDecision | null`）。
 - Produces: `ReviewCard` 新增可选 `autoDecision` prop；`whyMeText(decision)` helper。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```tsx
 it('shows why me and pre-fills override reason', () => {
@@ -71,12 +71,12 @@ it('hides verify/diff details until 查看证据', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @baton/web exec vitest run src/features/tasks/ReviewCard.test.tsx`
 Expected: FAIL。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 - `ReviewCard` props 增加 `autoDecision?: AutoAcceptanceDecision | null`。
 - 新增 `whyMeText(decision)`：
@@ -92,12 +92,12 @@ Expected: FAIL。
 - `TaskDetailPanel` 把 `detail.review.autoDecision` 传给 `ReviewCard`。
 - AC 编辑：`TaskDetailPanel` 把 `AcceptanceEditor` 包进 `<details><summary>修改验收项</summary>…</details>`；默认关闭。
 
-- [ ] **Step 4: 跑测试**
+- [x] **Step 4: 跑测试**
 
 Run: `pnpm --filter @baton/web exec vitest run src/features/tasks/ReviewCard.test.tsx`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/features/tasks/ReviewCard.tsx apps/web/src/features/tasks/TaskDetailPanel.tsx apps/web/src/features/tasks/ReviewCard.test.tsx
@@ -121,7 +121,7 @@ Seam: `TaskDetailPanel` 桌面/移动端渲染
 - Consumes: Task 1 的 ReviewCard。
 - Produces: 桌面显示折叠 AC 编辑；移动端不显示 AC 编辑。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```tsx
 it('collapses acceptance editor behind 修改验收项', async () => {
@@ -132,18 +132,18 @@ it('does not render acceptance editor on mobile', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @baton/web exec vitest run src/features/tasks/TaskDetailPanel.test.tsx src/features/tasks/TaskDetailPanel.mobile.test.tsx`
 Expected: FAIL。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 - 桌面 `TaskDetailPanel` 中 `<details>` 包裹 `AcceptanceEditor`，`summary` 文案“修改验收项（仅验收期间可编辑）”。
 - 移动端保持不渲染 `AcceptanceEditor`。
 - `ReviewCard` 在移动端仍渲染一屏摘要与折叠证据。
 
-- [ ] **Step 4: 跑测试与 verify**
+- [x] **Step 4: 跑测试与 verify**
 
 Run:
 
@@ -154,7 +154,7 @@ pnpm verify
 
 Expected: PASS / 退出码 0。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/web/src/features/tasks/TaskDetailPanel.tsx apps/web/src/features/tasks/TaskDetailPanel.test.tsx apps/web/src/features/tasks/TaskDetailPanel.mobile.test.tsx
@@ -169,3 +169,8 @@ git commit -m "feat(web): 验收详情折叠 AC 编辑并适配移动端"
 - 无红线时 1 click 通过；红线时确认区理由已预填且可编辑。
 - AC 编辑默认折叠；移动端不提供 AC 编辑。
 - `pnpm verify` 全绿；ReviewCard/TaskDetailPanel 测试通过。
+
+## 执行记录（2026-12-03）
+
+- `7b183f3` ReviewCard 一屏 + 证据折叠 + 理由预填；TaskDetailPanel AC 编辑折叠；移动端不显示编辑。
+- 验证：`pnpm verify` 退出码 0；ReviewCard 10 条、TaskDetailPanel 15 条、移动端 1 条、AcceptanceEditor 2 条通过。
