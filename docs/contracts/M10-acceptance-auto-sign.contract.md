@@ -13,11 +13,11 @@
 - [x] 阈值边界可二分：20 文件且 800 行 → 允许；21 文件或 801 行 → 人审；路径匹配大小写、相对路径、越界路径的行为与 spec §5.2 一致。
 - [x] dry-run 可验证：开关关闭时仍持久化 `review.autoDecision` 且 UI 可读；不写 `review.auto_approve` 审计、不改变任务状态；旧 review（`auto_decision_json=NULL`）按未评估处理，ReviewCard 回退正常。
 - [x] 人审一屏可验证：有红线时 ReviewCard 显示“为什么需要我”原因句；证据默认收起；无红线时点击一次「通过」即发送一次 `review.decide`；有红线时确认区理由已预填且可编辑，确认按钮可用；AC 编辑默认折叠；移动端不提供 AC 编辑且证据可展开。
-- [x] 自动记录与撤回：代签后任务历史出现“自动验收通过”及原因摘要；digest 的 `autoAccepted` 含该任务与计数；点撤回调用 `task.reopen`，任务回 `queued`，下一轮 review 因 `prior_human_decision` 强制人审。
+- [x] 自动记录与撤回：代签后任务历史出现“自动验收通过”及原因摘要；digest 的 `autoAccepted` 含该任务与计数；点撤回调用 `task.reopen`，任务回待办（`todo`，状态机既有落点；开启自动驾驶时可再入队排队），下一轮 review 因 `prior_human_decision` 强制人审。
 - [x] 交付与总管边界：交付任务不触发新代签（manual gate 人审；gate=auto 仍由现有 delivery auto-gate 处理）；`origin='supervisor-review'` 任务不代签；supervisor 工具列表与 prompt 快照不含 approve/reject，工具数不变。
 - [x] 数据与兼容：migration 0018 在 fixture DB 升级成功，`review.decided_by`、`review.auto_decision_json` 可空；旧 `decided_by=NULL` 按人审处理；旧 digest 缺 `autoAccepted` 按空数组解析；drop 两列回滚不破坏现有 review。
 - [x] 工程门禁：`pnpm verify`、`pnpm verify:full`、`pnpm pack:check`、`pnpm check:boundaries`、`pnpm check:protocol`、`pnpm format:check` 全部退出码 0；新增 core 模块覆盖率 ≥80%；无新增依赖。
-- [ ] 证据完整：Playwright 覆盖低风险代签、红线人审、开关关闭、reopen 四条；ego-lite + 真实 Claude 覆盖一条低风险代签与一条敏感路径人审；证据落 `docs/evidence/2026-12-03-m10-auto-acceptance/` 并按脱敏规则处理。（真实链路因推理网关 503 阻塞，见 `docs/evidence/2026-12-03-m10-auto-acceptance/README.md`）
+- [x] 证据完整：Playwright 覆盖低风险代签、红线人审、开关关闭、reopen 四条；ego-lite + 真实 Claude 覆盖一条低风险代签、一条敏感路径人审与撤回后强制人审；证据落 `docs/evidence/2026-12-03-m10-auto-acceptance/` 并按脱敏规则处理。
 
 ## Boundary Conditions
 

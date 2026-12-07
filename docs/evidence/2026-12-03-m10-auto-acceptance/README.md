@@ -11,7 +11,7 @@
 pnpm exec playwright test apps/web/e2e/auto-acceptance.spec.ts
 ```
 
-结果：`4 passed (8.3s)`。
+结果：`4 passed (8.3s)`。全量 `pnpm verify:full`：`63 passed`。
 
 覆盖：
 
@@ -29,24 +29,45 @@ pnpm exec playwright test apps/web/e2e/auto-acceptance.spec.ts
 
 ## 真实链路（ego-lite + Claude）
 
-状态：**blocked（推理网关不可用）**。
+状态：**passed**（推理网关恢复后复跑）。
 
-执行步骤：
+环境：临时 git 工作区 `m10-auto-demo`，工作区已信任，`autopilot` 与 `autoAcceptance` 开启。
+任务通过 WS 的 `task.create` + `task.enqueue` 创建，`engine=claude-sdk`，`workspaceMode=main`。
 
-1. 新建临时工作区 `m10-auto-demo`（git 仓库，仅 `package.json` 与 `README.md`），注册并信任。
-2. 通过自动化接口开启 `autopilot` 与 `autoAcceptance`。
-3. 通过 WS 创建任务：写 `m10-demo.txt`，校验命令 `test -f m10-demo.txt && grep -qx ok m10-demo.txt`，`workspaceMode=main`。
-4. 两次尝试都在 Claude 回合失败：
-   - 第一次会话事件：`API Error: 503 所有供应商已熔断，无可用渠道. ... check your inference gateway (127.0.0.1:15721)`，随后 `RUN_ERROR claude turn failed`。
-   - 第二次任务进入 `running` 约 3 分钟后仍失败，`lastFailure.lastError = claude turn failed`，未生成 review。
-5. 未发生自动验收，因此没有真实的 `review.auto_approve` / digest 截图可取证。
+### 低风险代签
 
-阻塞点：本机 Claude 推理网关（`127.0.0.1:15721`）返回 503，所有供应商熔断；不是 M10 代码路径失败。
+- 任务：写 `m10-demo.txt`（内容 `ok`），校验 `test -f m10-demo.txt && grep -qx ok m10-demo.txt`。
+- 结果：任务 `done`；`review.decidedBy='auto'`，`verdict=approved`；`autoDecision=auto_approve`，gate `null`，reasons 空；AC 4/4。
+- 审计：`review.auto_approve` 含 taskId、reviewId、authority、policyVersion、contract/reportHash。
+- WS：`ws_event` 存在 `review.auto_decided`，payload 只带原因码与摘要。
+- digest：`changes.autoAccepted=1`，`autoAccepted` 含任务、reviewId、decidedAt、reasonSummary。
+- 截图：
+  - `ego-01-board-auto-accepted.png`：Done 卡「自动通过」。
+  - `ego-02-task-detail.png`：详情自动化记录与验收报告。
+  - `ego-02-task-history.png`：历史「验收 · 退出码 0 自动通过」。
+  - `ego-03-digest-auto-accepted.png`：总管汇报「本轮自动通过 1 件」与撤回。
 
-清理：临时工作区已关闭 `autopilot` 与 `autoAcceptance` 并取消信任。
+### 撤回与下一轮强制人审
+
+- 汇报点「撤回」→ 发送 `task.reopen`，按钮变「已撤回」，任务回到 `todo`（状态机 reopen 的既有落点；开启自动驾驶时可再入队）。
+- 再次 `task.enqueue` 后：校验与验收员均通过（AC 4/4、初步验收 PASS），但 `autoDecision=human`，reasons 含 `prior_human_decision` 与 `sensitive_path`，未代签。
+- 截图：
+  - `ego-04-digest-revoked.png`：汇报按钮「已撤回」。
+  - `ego-05-board-reopened.png`：任务回到待办，Done 卡的「自动通过」徽标消失。
+  - `ego-07-reopen-forced-human.png`：ReviewCard「此前已有人审或重开；改动命中敏感路径」。
+
+### 敏感路径人审
+
+- 任务：写 `config/m10-sensitive.json`，校验 `test -f config/m10-sensitive.json`。
+- 结果：任务保持 `review`；`autoDecision=human`，gate `redline`，reasons 含 `sensitive_path`。
+- 截图：`ego-06-sensitive-human.png`：ReviewCard 显示「验收员未完成；验收员未通过；缺少验收项；改动命中敏感路径」。
+
+### 清理
+
+- 临时工作区已关闭 `autopilot` 与 `autoAcceptance`，并取消信任；失败/重开的演示任务未删除。
 
 ## 脱敏检查
 
 - 自动化证据使用 `m6-helpers` 固定数据；任务/项目/路径均为虚构值。
+- ego 截图隐藏了项目树与会话记录；裁剪了含真实测试项目名的左侧栏。
 - 截图未包含浏览器地址栏、账号名、token 或本机绝对路径。
-- 真实链路只记录网关错误摘要，不写凭据、请求头或本机路径。
