@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AutoAcceptanceDecision } from '../acceptance-auto.js'
 import { DiffStat, Id, Timestamp } from '../common.js'
 import { ReviewVerdict } from '../enums.js'
 
@@ -19,5 +20,9 @@ export const Review = z.object({
   preliminaryVerdict: PreliminaryVerdict.nullable().default(null),
   preliminaryReason: z.string().max(2000).nullable().default(null),
   preliminaryAt: Timestamp.nullable().default(null),
+  /** 谁做的决定；null 表示旧数据，按人审处理。 */
+  decidedBy: z.enum(['human', 'auto']).nullable().default(null),
+  /** 自动验收闸门结果；dry-run 也会写入，供 UI 解释“为什么需要我”。 */
+  autoDecision: AutoAcceptanceDecision.nullable().default(null),
 })
 export type Review = z.infer<typeof Review>

@@ -34,6 +34,8 @@ const reviewBase = {
   preliminaryVerdict: null,
   preliminaryReason: null,
   preliminaryAt: null,
+  decidedBy: null,
+  autoDecision: null,
 }
 
 describe('event/approval/review/audit/notice entities', () => {

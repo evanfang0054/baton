@@ -47,6 +47,8 @@ export const TaskTransitionEvent = z
     z.object({
       type: z.literal('approve'),
       reviewId: Id,
+      /** 谁做的决定；缺省按人审处理，自动代签显式传 auto。 */
+      decidedBy: z.enum(['human', 'auto']).optional(),
       /** verify 失败/跳过或显式填理由时的覆盖审计；由 daemon 在同一事务内落库。 */
       override: z
         .object({

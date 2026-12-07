@@ -1,6 +1,7 @@
 export * from './common.js'
 export * from './enums.js'
 export * from './errors.js'
+export * from './acceptance-auto.js'
 export * from './supervisor.js'
 export * from './supervisor-action.js'
 export * from './drawing.js'

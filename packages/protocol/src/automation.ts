@@ -31,6 +31,12 @@ export const AutomationPolicyPatch = z
       })
       .strict()
       .optional(),
+    autoAcceptance: z
+      .object({
+        enabled: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
 export type AutomationPolicyPatch = z.infer<typeof AutomationPolicyPatch>
@@ -55,6 +61,15 @@ export const DigestTaskRef = z.object({
   retryCount: z.number().int().nonnegative(),
 })
 export type DigestTaskRef = z.infer<typeof DigestTaskRef>
+
+export const DigestAutoAcceptedRef = z.object({
+  taskId: Id,
+  title: z.string().min(1),
+  reviewId: Id,
+  decidedAt: Timestamp,
+  reasonSummary: z.string().max(200),
+})
+export type DigestAutoAcceptedRef = z.infer<typeof DigestAutoAcceptedRef>
 
 export const DigestReport = z.object({
   workspaceId: Id,
@@ -90,7 +105,9 @@ export const DigestReport = z.object({
     retried: z.number().int().nonnegative(),
     autoAllowed: z.number().int().nonnegative(),
     autoDenied: z.number().int().nonnegative(),
+    autoAccepted: z.number().int().nonnegative().default(0),
   }),
+  autoAccepted: z.array(DigestAutoAcceptedRef).max(20).default([]),
   attention: DigestAttention.default(() => ({
     items: [],
     counts: { approval: 0, reply: 0, review: 0, failed: 0, stale: 0 },
