@@ -1,9 +1,9 @@
 ---
 spec_topic: m11-acceptance-result-card
 decision_summary: "把验收从报告页改成成果卡：画布/右栏先给结论与证据，一键通过；长报告、上下文、历史收进详情。"
-design_approved: false
-gates: [design-draft]
-status: draft
+design_approved: true
+gates: [design-approved, user-review-passed]
+status: spec-approved
 spec_ref: 2026-12-03-m10-acceptance-auto-sign-design.md
 domain_terms:
   [
@@ -138,7 +138,7 @@ M10 已经把「证据默认收起、理由预填、AC 编辑折叠」做掉，�
 - **无红线**：`通过` 一次点击发送 `review.decide`，不弹确认。
 - **红线**：卡内展开确认区，理由预填 `人确认：...`，可编辑；`确认通过` 才发送。
 - **打回**：卡内展开反馈输入与「附带上下文」开关；不跳详情。
-- **验收中**：`autoDecision` 为空时显示「验收员初步验收进行中」，不显示通过主按钮，避免抢跑。
+- **验收中**：`autoDecision` 与 `preliminaryVerdict` 都为空时显示「验收员初步验收进行中」，`通过` 降级为次要动作；不阻塞旧 review 的人工出口。
 - **已完成/已决定**：卡只读展示结果，不显示动作。
 - **错误**：`artifact_missing` 等错误在卡内就地展示，并提供「去打回」。
 - **键盘**：Tab 顺序为 通过 → 打回 → 详情；确认区展开后焦点进入理由输入；Esc 关闭浮层。
@@ -217,3 +217,11 @@ M10 已经把「证据默认收起、理由预填、AC 编辑折叠」做掉，�
 5. 移动端同样顺序，动作可用。
 6. 不改协议/状态机/总管工具；旧数据回退正常。
 7. `pnpm verify`、定向 e2e 与截图证据通过。
+
+
+## 12. 用户确认记录
+
+- 2026-12-07：用户确认两条关键取舍：
+  1. 画布验收节点只放入口，不直接执行通过，避免误触；点击进入紧凑成果卡。
+  2. 第一切片只做事实派生摘要，不新增 protocol / 验收员结构化输出。
+- 结论：进入 contract 与执行计划。
