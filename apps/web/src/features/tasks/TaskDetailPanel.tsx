@@ -287,15 +287,10 @@ function DetailContent({
           acceptance={acceptanceSummary}
           contextNodes={contextNodes}
           onDone={onDone}
-          onOpenDetails={() => setShowDetails(true)}
+          onOpenDetails={() => setShowDetails((value) => !value)}
+          detailsOpen={showDetails}
+          showTitle={false}
         />
-      ) : null}
-      {task.status === 'review' ? (
-        <div className="flex shrink-0 justify-end">
-          <Button size="sm" variant="tertiary" onPress={() => setShowDetails((value) => !value)}>
-            {showDetails ? '收起详情' : '查看完整详情'}
-          </Button>
-        </div>
       ) : null}
       {hideDetails ? null : (
         <div className="contents">

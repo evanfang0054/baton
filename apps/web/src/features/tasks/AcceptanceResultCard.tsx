@@ -24,7 +24,9 @@ export function AcceptanceResultCard({
   onDone,
   onOpenDetails,
   onClose,
+  detailsOpen = false,
   compact = false,
+  showTitle = true,
 }: {
   task: Pick<Task, 'id' | 'title' | 'status'>
   review: ReviewView
@@ -33,7 +35,9 @@ export function AcceptanceResultCard({
   onDone: () => Promise<void> | void
   onOpenDetails?: () => void
   onClose?: () => void
+  detailsOpen?: boolean
   compact?: boolean
+  showTitle?: boolean
 }) {
   const model = buildAcceptanceResultCardModel({ task, review, acceptance })
   const action = useCommandAction(onDone)
@@ -103,20 +107,22 @@ export function AcceptanceResultCard({
         compact ? '' : 'shadow-surface'
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <span
-          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-xs font-medium ${toneClass[model.statusTone]}`}
+          className={`inline-flex shrink-0 items-center self-start rounded-full border px-2.5 py-1 text-xs font-medium ${toneClass[model.statusTone]}`}
         >
           {model.statusLabel}
         </span>
-        <p className="min-w-0 text-right text-xs text-muted">
+        <p className="min-w-0 text-left text-xs text-muted sm:text-right">
           为什么需要我：<span className="text-foreground">{model.whyMe}</span>
         </p>
       </div>
 
       <div>
-        <h2 className="line-clamp-2 text-base font-semibold text-foreground">{model.title}</h2>
-        <p className="mt-1 text-sm text-muted">{model.resultLine}</p>
+        {showTitle ? (
+          <h2 className="line-clamp-2 text-base font-semibold text-foreground">{model.title}</h2>
+        ) : null}
+        <p className={`text-sm text-muted ${showTitle ? 'mt-1' : ''}`}>{model.resultLine}</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -259,7 +265,7 @@ export function AcceptanceResultCard({
             <span className="flex-1" />
             {onOpenDetails ? (
               <Button variant="tertiary" onPress={onOpenDetails}>
-                详情
+                {detailsOpen ? '收起详情' : '详情'}
               </Button>
             ) : null}
           </div>

@@ -82,8 +82,14 @@ export function overridePromptFor(
   if (acceptance && acceptance.counts.total === 0) return '还没有验收项，仍要直接通过吗？'
   if (acceptance && acceptance.counts.fail > 0) return '仍有验收项未通过，仍要通过吗？'
   if (acceptance && acceptance.counts.pending > 0) return '还有验收项待验证，仍要通过吗？'
-  const redline = decision?.reasons.find((reason) => PREFILL_REASON_CODES.has(reason))
-  if (redline) return `${REASON_LABELS[redline]}，仍要通过吗？`
+  const redlines = [
+    ...new Set(
+      (decision?.reasons ?? [])
+        .filter((reason) => PREFILL_REASON_CODES.has(reason))
+        .map((reason) => REASON_LABELS[reason]),
+    ),
+  ].slice(0, 2)
+  if (redlines.length > 0) return `${redlines.join('；')}，仍要通过吗？`
   return '校验未通过，仍要通过吗？'
 }
 

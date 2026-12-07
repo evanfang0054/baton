@@ -602,7 +602,7 @@ describe('TaskDetailPanel', () => {
 
     expect(await screen.findByRole('region', { name: '验收成果 修复登录页' })).toBeVisible()
     expect(screen.getByRole('button', { name: '通过' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '查看完整详情' }))
+    fireEvent.click(screen.getByRole('button', { name: '详情' }))
     expect(await screen.findByText('退出码 0')).toBeInTheDocument()
     unmount()
 
@@ -647,7 +647,7 @@ describe('TaskDetailPanel', () => {
     expect(await screen.findByRole('region', { name: '验收成果 修复登录页' })).toBeVisible()
     expect(screen.getByRole('button', { name: '通过' })).toBeVisible()
     expect(screen.queryByText('上下文快照')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '查看完整详情' }))
+    fireEvent.click(screen.getByRole('button', { name: '详情' }))
     expect(await screen.findByText('上下文快照')).toBeVisible()
     expect(screen.getByRole('button', { name: '收起详情' })).toBeVisible()
   })
@@ -695,7 +695,7 @@ describe('TaskDetailPanel', () => {
     )
     const { send } = renderPanel()
 
-    fireEvent.click(await screen.findByRole('button', { name: '查看完整详情' }))
+    fireEvent.click(await screen.findByRole('button', { name: '详情' }))
     fireEvent.click(await screen.findByRole('button', { name: '修改验收项' }))
     expect(await screen.findByRole('heading', { name: '验收清单' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '保存验收清单' }))

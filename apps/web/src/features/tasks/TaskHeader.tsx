@@ -26,7 +26,7 @@ export function TaskHeader({
               看现场
             </Button>
           ) : null}
-          <AttentionBadge attention={attention} />
+          {attention === 'needs_review' ? null : <AttentionBadge attention={attention} />}
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
