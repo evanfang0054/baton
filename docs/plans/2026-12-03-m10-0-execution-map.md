@@ -1,7 +1,7 @@
 ---
 spec_ref: ../specs/2026-12-03-m10-acceptance-auto-sign-design.md
 spec_topic: m10-acceptance-auto-sign
-status: active
+status: completed
 ---
 
 # M10 验收减负与自动代签实施执行图
