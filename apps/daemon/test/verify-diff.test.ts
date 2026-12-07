@@ -140,11 +140,15 @@ describe('captureDiff', () => {
   it('returns an empty snapshot for non-git and clean workspaces', async () => {
     const plain = mkdtempSync(join(tmpdir(), 'baton-diff-plain-'))
     dirs.push(plain)
-    expect((await captureDiff(plain, () => 1)).files).toEqual([])
+    const failed = await captureDiff(plain, () => 1)
+    expect(failed.files).toEqual([])
+    expect(failed.captureFailed).toBe(true)
 
     const repo = await makeRepo()
     writeFileSync(join(repo, 'a.txt'), 'hello\n')
     await commitAll(repo)
-    expect((await captureDiff(repo, () => 1)).files).toEqual([])
+    const clean = await captureDiff(repo, () => 1)
+    expect(clean.files).toEqual([])
+    expect(clean.captureFailed).toBe(false)
   })
 })

@@ -210,6 +210,8 @@ export const DiffSnapshot = z.object({
   capturedAt: Timestamp,
   baseRef: z.literal('HEAD'),
   truncated: z.boolean(),
+  /** git 状态读取失败/非 repo 时为 true；与“干净 diff”区分，自动验收必须 fail-closed。 */
+  captureFailed: z.boolean().default(false),
   files: z.array(DiffFile),
 })
 export type DiffSnapshot = z.infer<typeof DiffSnapshot>
