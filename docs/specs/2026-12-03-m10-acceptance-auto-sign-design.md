@@ -163,7 +163,7 @@ M6-3 明确“自动验收/代验收”为非目标；M8 明确“总管不能�
 - 任务是交付任务（`deliveryId != null`）→ `delivery_task`
 - 该任务已有任何人审决定或 reopen 记录 → `prior_human_decision`
   - 判定口径：历史 review 中 `verdict != null` 且 `decided_by IS NULL OR decided_by = 'human'`，或该任务存在 `reopen` 事件/审计；`decided_by='auto'` 的代签记录不算人审。
-- worktree 不存在 → `worktree_missing`
+- worktree 模式下 worktree 路径缺失 → `worktree_missing`（main 模式没有 worktree 是正常路径）
 
 **门 2 验收员事实（verifier）**
 
@@ -350,7 +350,7 @@ ALTER TABLE review ADD COLUMN auto_decision_json TEXT;
   - 20/21 文件、800/801 行、AC 1/8/9 边界；
   - 敏感路径每个分类；大小写/相对路径/越界路径/Windows 盘符；rename/copy 的 oldPath；
   - 控制面 `.baton` / `.claude` / `CLAUDE.md` / `AGENTS.md`；嵌套 lockfile 与非 Node 依赖；
-  - 标注、历史人审、reopen、交付任务、验收员任务、worktree 缺失；
+  - 标注、历史人审、reopen、交付任务、验收员任务、worktree 模式缺路径；
   - diff 不可用、部分文件列表、策略读取失败 → fail-closed。
 - 快照测试：facts → decision 的稳定 JSON（全过 + 多原因各一份）。
 
@@ -441,3 +441,4 @@ ALTER TABLE review ADD COLUMN auto_decision_json TEXT;
 - 2026-12-03：方案选择：A（core 纯策略 + daemon 执行 + web 两切片）。
 - 2026-12-03：设计逐节确认：边界与三闸门、人审 UX、数据/测试/切片均通过。
 - 2026-12-03：code review 修复：rename/copy oldPath 红线、`.baton`/`.claude`/agent 指令文件、嵌套与非 Node 依赖清单、Windows 盘符、部分 diff 列表 fail-closed、AC/大小写/多原因/开关关闭矩阵、snapshot、delivery auto-gate `decidedBy='auto'`、automation patch 合并 `autoAcceptance`、human 默认 `decidedBy` 断言。
+- 2026-12-03：Plan 2 code review 修复：当前 review 与 run 绑定、one-evaluation、reopen 落 todo 的判定、main 模式 worktree 语义、策略读取失败 reason 对齐 `facts_unavailable`。

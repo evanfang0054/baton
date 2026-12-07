@@ -4,7 +4,7 @@ spec_topic: m10-acceptance-auto-sign
 task_count: 3
 estimated_phases: [tests, implementation, verification]
 dod: "验收员完成/失败后 daemon 组装 facts、调用 core、持久化 review.autoDecision；开关关闭不 approve、不写审计；diff 捕获失败可区分"
-status: active
+status: completed
 ---
 
 # M10 Plan 2：daemon dry-run 与闸门决策持久化
@@ -36,7 +36,7 @@ Seam: `captureDiff` 的 `captureFailed`
 **Interfaces:**
 - Produces: `DiffSnapshot.captureFailed: boolean`（默认 false）；非 git / `git status` 失败返回 `captureFailed=true` 的空快照。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `apps/daemon/test/verify-diff.test.ts` 增加：
 
@@ -67,12 +67,12 @@ it('defaults DiffSnapshot.captureFailed to false', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @evanfang0054/baton exec vitest run test/verify-diff.test.ts` 与 `pnpm --filter @baton/protocol exec vitest run test/api.test.ts`
 Expected: FAIL（字段不存在/undefined）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 `packages/protocol/src/api.ts`：
 
@@ -111,12 +111,12 @@ export async function captureDiff(...) {
 }
 ```
 
-- [ ] **Step 4: 跑测试**
+- [x] **Step 4: 跑测试**
 
 Run: 同上。
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add packages/protocol/src/api.ts apps/daemon/src/verify/diff.ts apps/daemon/test/verify-diff.test.ts packages/protocol/test/api.test.ts
@@ -140,7 +140,7 @@ Seam: `createAutoSignService(...).evaluate(taskId, reviewId)`
 - Consumes: `evaluateAutoAcceptance`、`getAcceptanceResponse`、`getTask`、`getWorkspace`、`getReview`、`listReviewsByTask`、`listTaskStatusHistory`、`listWorkspaceAnnotations`、`listAnnotations`、`getReviewDiff`、`loadPolicy`。
 - Produces: `createAutoSignService(deps)` → `{ evaluate(taskId, reviewId): AutoAcceptanceDecision | null }`。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 `apps/daemon/test/auto-sign-service.test.ts` 使用 `createTestRuntime()` + `seedTask` + `insertReview` + acceptance fixture：
 
@@ -194,12 +194,12 @@ it('persists human reasons for verifier fail / open annotation / capture failure
 
 需要给 `createAutoSignService` 传 `db`、`config`、`now`、`killSwitch`、`logger`。测试可直接用 `handle.database.db`、`handle.config`、`handle.now`、`() => false`。
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @evanfang0054/baton exec vitest run test/auto-sign-service.test.ts`
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 `auto-sign-service.ts` 关键函数：
 
@@ -233,7 +233,7 @@ export function createAutoSignService(deps: {
         status: task.status,
         isVerifierTask: task.origin?.source === 'supervisor-review',
         deliveryId: task.deliveryId ?? null,
-        hasWorktree: Boolean(task.worktreePath),
+        hasWorktree: task.workspaceMode !== 'worktree' || Boolean(task.worktreePath),
         hasPriorHumanDecision: hasPriorHumanDecision(deps.db, taskId),
       },
       review: {
@@ -290,7 +290,9 @@ function hasPriorHumanDecision(db: Db, taskId: string): boolean {
   if (priorHumanReview) return true
   const history = listTaskStatusHistory(db, taskId, 1000).items
   return history.some(
-    (item) => item.status === 'queued' && (item.previousStatus === 'done' || item.previousStatus === 'cancelled'),
+    (item) =>
+      (item.status === 'todo' || item.status === 'queued') &&
+      (item.previousStatus === 'done' || item.previousStatus === 'cancelled'),
   )
 }
 ```
@@ -322,12 +324,12 @@ export function setReviewAutoDecision(db: Db, reviewId: string, decision: AutoAc
 ```
 `db.transaction` accepts callback; yes.
 
-- [ ] **Step 4: 跑测试**
+- [x] **Step 4: 跑测试**
 
 Run: `pnpm --filter @evanfang0054/baton exec vitest run test/auto-sign-service.test.ts`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/daemon/src/acceptance/auto-sign-service.ts apps/daemon/src/db/repositories.ts apps/daemon/test/auto-sign-service.test.ts
@@ -351,7 +353,7 @@ Seam: `supervisor.service` 的 `evaluateAutoAcceptance` 回调
 - Consumes: `AutoSignService.evaluate`.
 - Produces: supervisor deps 新增可选 `evaluateAutoAcceptance?: (taskId: string, reviewId: string) => void`；runtime 注入真实 service。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 在 `supervisor-service.test.ts` 的 verifier PASS/FAIL 测试中，给 service deps 传 spy：
 
@@ -365,12 +367,12 @@ expect(evaluate).toHaveBeenCalledWith(seeded.taskId, expect.any(String))
 
 再加一条 fail 路径断言 `evaluate` 仍被调用、目标任务仍 `review`。若使用真实 service，可断言 `getReviewByTask(...).autoDecision` 已写。
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `pnpm --filter @evanfang0054/baton exec vitest run test/supervisor-service.test.ts`
 Expected: FAIL（回调未调用）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 `supervisor/service.ts` deps 增加：
 
@@ -404,7 +406,7 @@ const autoSign = createAutoSignService({
 
 传给 supervisor service 的 deps：`evaluateAutoAcceptance: (taskId, reviewId) => autoSign.evaluate(taskId, reviewId)`。
 
-- [ ] **Step 4: 跑测试与全量 verify**
+- [x] **Step 4: 跑测试与全量 verify**
 
 Run:
 
@@ -415,7 +417,7 @@ pnpm verify
 
 Expected: PASS / 退出码 0。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/daemon/src/supervisor/service.ts apps/daemon/src/runtime/index.ts apps/daemon/test/supervisor-service.test.ts
@@ -430,3 +432,11 @@ git commit -m "feat(daemon): 验收员收口时写入自动验收决策"
 - 验收员完成/失败后 `review.autoDecision` 持久化；目标任务状态不变。
 - 开关关闭时 decision 为 `human` + `auto_acceptance_off`；不写 `review.auto_approve` 审计。
 - `pnpm verify` 全绿；code review 无 Critical/Important。
+
+## 执行记录（2026-12-03）
+
+- `a3680ae` diff 捕获失败标记。
+- `c525623` AutoSignService facts 组装与 dry-run 持久化。
+- `e62ad2e` supervisor 收口接线。
+- `d87b605` review 修复：当前 review 绑定、run/review 一致、one-evaluation、reopen todo 判定、main 模式 worktree 语义、策略失败 reason。
+- 验证：`pnpm verify` 退出码 0；auto-sign 11 条 + supervisor 26 条 + diff 9 条通过；code review Critical/Important 已闭环。
