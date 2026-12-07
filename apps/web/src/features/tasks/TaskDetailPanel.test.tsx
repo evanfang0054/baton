@@ -580,6 +580,8 @@ describe('TaskDetailPanel', () => {
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
+      decidedBy: null,
+      autoDecision: null,
     } as const
     stubFetch(
       detail({
@@ -638,6 +640,8 @@ describe('TaskDetailPanel', () => {
       preliminaryVerdict: 'pass' as const,
       preliminaryReason: '满足要求',
       preliminaryAt: 2,
+      decidedBy: null,
+      autoDecision: null,
     }
     const state = stubFetch(
       detail({

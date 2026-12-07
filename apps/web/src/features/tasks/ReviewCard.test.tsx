@@ -19,6 +19,8 @@ const review: ReviewView = {
   preliminaryVerdict: null,
   preliminaryReason: null,
   preliminaryAt: null,
+  decidedBy: null,
+  autoDecision: null,
 }
 
 describe('ReviewCard', () => {

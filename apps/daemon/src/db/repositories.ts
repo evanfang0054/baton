@@ -1,6 +1,7 @@
 import {
   Approval,
   Audit,
+  AutoAcceptanceDecision,
   Canvas,
   ContextInjection,
   ContextSnapshot,
@@ -152,6 +153,15 @@ function toApproval(row: typeof approval.$inferSelect): ApprovalRecord {
   return { ...parsed, requestId: row.requestId }
 }
 
+function parseAutoDecision(json: string | null): AutoAcceptanceDecision | null {
+  if (!json) return null
+  try {
+    return AutoAcceptanceDecision.parse(JSON.parse(json))
+  } catch {
+    return null
+  }
+}
+
 function toReview(row: typeof review.$inferSelect): Review | null {
   if (row.verifyExitCode === null || row.verifyOutput === null || row.diffStatJson === null) {
     return null
@@ -167,6 +177,8 @@ function toReview(row: typeof review.$inferSelect): Review | null {
     preliminaryVerdict: row.preliminaryVerdict as Review['preliminaryVerdict'],
     preliminaryReason: row.preliminaryReason,
     preliminaryAt: row.preliminaryAt,
+    decidedBy: (row.decidedBy as Review['decidedBy']) ?? null,
+    autoDecision: parseAutoDecision(row.autoDecisionJson),
   })
 }
 
@@ -1143,7 +1155,10 @@ export function updateApprovalResponse(tx: Tx, id: string, response: unknown): v
     .run()
 }
 
-type ReviewInsert = Omit<Review, 'preliminaryVerdict' | 'preliminaryReason' | 'preliminaryAt'>
+type ReviewInsert = Omit<
+  Review,
+  'preliminaryVerdict' | 'preliminaryReason' | 'preliminaryAt' | 'decidedBy' | 'autoDecision'
+>
 
 export function insertReview(tx: Tx, input: ReviewInsert): void {
   tx.insert(review)
@@ -1158,6 +1173,8 @@ export function insertReview(tx: Tx, input: ReviewInsert): void {
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
+      decidedBy: null,
+      autoDecisionJson: null,
     })
     .run()
 }
@@ -1208,8 +1225,20 @@ export function updateReviewVerdict(
   id: string,
   verdict: ReviewVerdict,
   decidedAt: number,
+  decidedBy: 'human' | 'auto' = 'human',
 ): void {
-  tx.update(review).set({ verdict, decidedAt }).where(eq(review.id, id)).run()
+  tx.update(review).set({ verdict, decidedAt, decidedBy }).where(eq(review.id, id)).run()
+}
+
+export function setReviewAutoDecision(
+  db: Db,
+  reviewId: string,
+  decision: AutoAcceptanceDecision,
+): void {
+  db.update(review)
+    .set({ autoDecisionJson: JSON.stringify(decision) })
+    .where(eq(review.id, reviewId))
+    .run()
 }
 
 /** 验收员初步结论只写当前 review；review 不存在返回 false。 */

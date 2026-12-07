@@ -474,6 +474,8 @@ describe('REST API', () => {
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
+      decidedBy: null,
+      autoDecision: null,
     }
     const snapshot: DiffSnapshot = {
       v: 1,
@@ -543,6 +545,8 @@ describe('REST API', () => {
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
+      decidedBy: null,
+      autoDecision: null,
     }
     const snapshot: DiffSnapshot = {
       v: 1,

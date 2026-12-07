@@ -234,6 +234,8 @@ describe('repositories', () => {
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
+      decidedBy: null,
+      autoDecision: null,
     }
     database.db.transaction((tx) => repo.insertReview(tx, review))
     const loaded = repo.getReviewByTask(database.db, seeded.taskId)
@@ -374,6 +376,8 @@ describe('M6-1 canvas repository', () => {
       preliminaryVerdict: null,
       preliminaryReason: null,
       preliminaryAt: null,
+      decidedBy: null,
+      autoDecision: null,
     }
     database.db.transaction((tx) => repo.insertReview(tx, review))
     expect(

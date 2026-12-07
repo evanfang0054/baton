@@ -50,6 +50,8 @@ describe('TaskHistory', () => {
           preliminaryVerdict: null,
           preliminaryReason: null,
           preliminaryAt: null,
+          decidedBy: null,
+          autoDecision: null,
         },
       ],
     })

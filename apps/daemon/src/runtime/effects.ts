@@ -144,7 +144,13 @@ export function planAndApplyEffects(tx: Tx, ctx: EffectContext, effects: TaskEff
         break
       }
       case 'persistReviewVerdict': {
-        updateReviewVerdict(tx, effect.reviewId, effect.verdict, ctx.now)
+        updateReviewVerdict(
+          tx,
+          effect.reviewId,
+          effect.verdict,
+          ctx.now,
+          effect.decidedBy ?? 'human',
+        )
         break
       }
       case 'auditReviewOverride': {

@@ -247,6 +247,8 @@ export const review = sqliteTable(
     preliminaryVerdict: text('preliminary_verdict'),
     preliminaryReason: text('preliminary_reason'),
     preliminaryAt: integer('preliminary_at'),
+    decidedBy: text('decided_by'),
+    autoDecisionJson: text('auto_decision_json'),
   },
   (t) => [index('review_task_idx').on(t.taskId)],
 )
