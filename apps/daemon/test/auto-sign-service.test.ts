@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { TaskTransitionEvent } from '@baton/protocol'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   insertAcceptanceContract,
@@ -136,6 +137,7 @@ function serviceFor(handle: TestRuntimeHandle) {
     db: handle.database.db,
     config: handle.config,
     now: handle.now,
+    newId: handle.newId,
     killSwitch: () => false,
   })
 }
@@ -273,5 +275,78 @@ describe('auto sign service dry-run', () => {
       )
     const decision = serviceFor(handle).evaluate(handle.seeded.taskId, 'r1')
     expect(decision?.reasons).toContain('prior_human_decision')
+  })
+
+  it('approves when auto_approve and applyTransition is available', () => {
+    const { handle } = fixture()
+    const calls: Array<{ taskId: string; event: TaskTransitionEvent }> = []
+    const service = createAutoSignService({
+      db: handle.database.db,
+      config: handle.config,
+      now: handle.now,
+      newId: handle.newId,
+      killSwitch: () => false,
+      applyTransition: (taskId, event) => {
+        calls.push({ taskId, event })
+        return {
+          ok: true,
+          taskId,
+          status: 'done',
+          previousStatus: 'review',
+          retryCount: 0,
+          waitingReason: null,
+          events: [],
+        }
+      },
+    })
+    const decision = service.evaluate(handle.seeded.taskId, 'r1')
+    expect(decision?.decision).toBe('auto_approve')
+    expect(calls).toEqual([
+      {
+        taskId: handle.seeded.taskId,
+        event: { type: 'approve', reviewId: 'r1', decidedBy: 'auto' },
+      },
+    ])
+    expect(
+      handle.database.raw
+        .prepare("select action from audit where action = 'review.auto_approve'")
+        .get(),
+    ).toBeTruthy()
+  })
+
+  it('does not approve a human decision even with applyTransition', () => {
+    const { handle } = fixture({ verifier: 'fail' })
+    const calls: string[] = []
+    const service = createAutoSignService({
+      db: handle.database.db,
+      config: handle.config,
+      now: handle.now,
+      newId: handle.newId,
+      killSwitch: () => false,
+      applyTransition: (taskId) => {
+        calls.push(taskId)
+        return {
+          ok: true,
+          taskId,
+          status: 'done',
+          previousStatus: 'review',
+          retryCount: 0,
+          waitingReason: null,
+          events: [],
+        }
+      },
+    })
+    service.evaluate(handle.seeded.taskId, 'r1')
+    expect(calls).toEqual([])
+  })
+
+  it('does not approve in dry-run without applyTransition', () => {
+    const { handle } = fixture()
+    serviceFor(handle).evaluate(handle.seeded.taskId, 'r1')
+    expect(
+      handle.database.raw
+        .prepare("select action from audit where action = 'review.auto_approve'")
+        .get(),
+    ).toBeUndefined()
   })
 })

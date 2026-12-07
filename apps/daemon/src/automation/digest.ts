@@ -98,10 +98,27 @@ export function createDigestService(deps: DigestServiceDeps): DigestService {
       .map((entry) => ({ ts: entry.ts }))
 
     const completedAtByTask = new Map<string, number>()
+    const autoAccepted: DigestReport['autoAccepted'] = []
     for (const task of tasks) {
       const review = getReviewByTask(deps.db, task.id)
       if (review?.verdict === 'approved' && review.decidedAt !== null) {
         completedAtByTask.set(task.id, review.decidedAt)
+      }
+      if (
+        review?.decidedBy === 'auto' &&
+        review.decidedAt !== null &&
+        review.decidedAt >= windowStart
+      ) {
+        autoAccepted.push({
+          taskId: task.id,
+          title: task.title,
+          reviewId: review.id,
+          decidedAt: review.decidedAt,
+          reasonSummary: (review.autoDecision && review.autoDecision.reasons.length > 0
+            ? review.autoDecision.reasons.join('、')
+            : '全部闸门通过'
+          ).slice(0, 200),
+        })
       }
     }
 
@@ -130,17 +147,20 @@ export function createDigestService(deps: DigestServiceDeps): DigestService {
       })),
     })
 
+    const base = buildDigest({
+      workspaceId,
+      now,
+      windowStart,
+      policyVersion: hashPolicy(policy),
+      tasks,
+      autoDecisions,
+      retryAudits,
+      completedAtByTask,
+    })
     const report: DigestReport = {
-      ...buildDigest({
-        workspaceId,
-        now,
-        windowStart,
-        policyVersion: hashPolicy(policy),
-        tasks,
-        autoDecisions,
-        retryAudits,
-        completedAtByTask,
-      }),
+      ...base,
+      autoAccepted,
+      changes: { ...base.changes, autoAccepted: autoAccepted.length },
       attention,
     }
     const notice = Notice.parse({

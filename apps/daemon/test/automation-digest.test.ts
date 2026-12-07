@@ -1,6 +1,13 @@
 import type { DigestReport } from '@baton/protocol'
 import { describe, expect, it } from 'vitest'
-import { getSetting, listAudit, listNotices } from '../src/db/repositories.js'
+import {
+  getSetting,
+  insertReview,
+  listAudit,
+  listNotices,
+  setReviewAutoDecision,
+  updateReviewVerdict,
+} from '../src/db/repositories.js'
 import { waitFor } from './helpers/async.js'
 import { createTestRuntime } from './helpers/runtime.js'
 import type { TestRuntimeHandle } from './helpers/runtime.js'
@@ -107,5 +114,45 @@ describe('digest service', () => {
     expect(handle.runtime.supervisor.history(handle.seeded.workspaceId, 10).messages).toHaveLength(
       1,
     )
+  })
+
+  it('includes auto-accepted reviews in the digest window', () => {
+    const handle = setup()
+    handle.database.db.transaction((tx) => {
+      insertReview(tx, {
+        id: 'r-auto',
+        taskId: handle.seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: '',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+      updateReviewVerdict(tx, 'r-auto', 'approved', 1, 'auto')
+    })
+    setReviewAutoDecision(handle.database.db, 'r-auto', {
+      decision: 'auto_approve',
+      gate: null,
+      reasons: [],
+      evaluatedAt: 1,
+      policyVersion: 'v1',
+      contractId: null,
+      contractVersion: null,
+      contractRevision: null,
+      reportHash: null,
+    })
+
+    const notice = handle.runtime.digest.generate(handle.seeded.workspaceId, 'manual')
+    const report = notice?.payload as DigestReport
+    expect(report.autoAccepted).toEqual([
+      {
+        taskId: handle.seeded.taskId,
+        title: 'demo',
+        reviewId: 'r-auto',
+        decidedAt: 1,
+        reasonSummary: '全部闸门通过',
+      },
+    ])
+    expect(report.changes.autoAccepted).toBe(1)
   })
 })

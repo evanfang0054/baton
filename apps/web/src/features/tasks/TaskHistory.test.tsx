@@ -50,7 +50,7 @@ describe('TaskHistory', () => {
           preliminaryVerdict: null,
           preliminaryReason: null,
           preliminaryAt: null,
-          decidedBy: null,
+          decidedBy: 'auto',
           autoDecision: null,
         },
       ],
@@ -61,6 +61,7 @@ describe('TaskHistory', () => {
     expect(await screen.findByText('待验收')).toBeInTheDocument()
     expect(screen.getByText(/会话 已结束/)).toBeInTheDocument()
     expect(screen.getByText(/退出码 0/)).toBeInTheDocument()
+    expect(screen.getByText('自动通过')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: '查看改动' }))
     expect(onOpenDiff).toHaveBeenCalledWith('r1')

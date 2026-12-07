@@ -4,6 +4,7 @@ import {
   type AutoAcceptanceDecision,
   type Policy,
   type Task,
+  type TaskTransitionEvent,
 } from '@baton/protocol'
 import type { Config } from '../config.js'
 import { getAcceptanceResponse } from '../acceptance/report-service.js'
@@ -15,12 +16,14 @@ import {
   getReviewDiff,
   getTaskDetail,
   getWorkspace,
+  insertAudit,
   listReviewsByTask,
   listTaskStatusHistory,
   setReviewAutoDecision,
 } from '../db/repositories.js'
 import type { Db } from '../db/types.js'
 import type { Logger } from '../log.js'
+import type { TransitionOutcome } from '../runtime/types.js'
 import { loadPolicy } from '../workspace/policy.js'
 import { resolveWorkspaceDir } from '../workspace/resolver.js'
 
@@ -32,7 +35,10 @@ export interface AutoSignServiceDeps {
   db: Db
   config: Pick<Config, 'workspacesRoot'>
   now: () => number
+  newId: () => string
   killSwitch: () => boolean
+  /** 缺省时只做 dry-run，不执行 approve。 */
+  applyTransition?: (taskId: string, event: TaskTransitionEvent) => TransitionOutcome
   logger?: Logger
 }
 
@@ -89,6 +95,42 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
     return decision
   }
 
+  function executeDecision(
+    task: Task,
+    reviewId: string,
+    decision: AutoAcceptanceDecision,
+  ): AutoAcceptanceDecision {
+    if (decision.decision !== 'auto_approve' || !deps.applyTransition || task.status !== 'review') {
+      return decision
+    }
+    const outcome = deps.applyTransition(task.id, {
+      type: 'approve',
+      reviewId,
+      decidedBy: 'auto',
+    })
+    deps.db.transaction((tx) =>
+      insertAudit(tx, {
+        id: deps.newId(),
+        ts: deps.now(),
+        actor: 'daemon',
+        action: outcome.ok ? 'review.auto_approve' : 'review.auto_sign_skipped',
+        detail: {
+          taskId: task.id,
+          reviewId,
+          gate: decision.gate,
+          reasons: decision.reasons,
+          policyVersion: decision.policyVersion,
+          contractId: decision.contractId,
+          contractVersion: decision.contractVersion,
+          contractRevision: decision.contractRevision,
+          reportHash: decision.reportHash,
+          ...(outcome.ok ? {} : { code: outcome.error.code }),
+        },
+      }),
+    )
+    return decision
+  }
+
   function evaluate(taskId: string, reviewId: string): AutoAcceptanceDecision | null {
     const task = getTaskDetail(deps.db, taskId)?.task
     const review = getReview(deps.db, reviewId)
@@ -97,8 +139,8 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
     if (getReviewByTask(deps.db, taskId)?.id !== reviewId) return null
     // 人已经决定后不再写一份可能相反的 dry-run 决策，避免 UI 误读。
     if (review.verdict !== null) return null
-    // 一个 review 只评估一次，避免重复观察覆盖原决策。
-    if (review.autoDecision) return review.autoDecision
+    // 一个 review 只评估一次；已有决策仍要尝试执行代签（Plan 4）。
+    if (review.autoDecision) return executeDecision(task, reviewId, review.autoDecision)
 
     const workspace = getWorkspace(deps.db, task.workspaceId)
     if (!workspace) return persistUnavailable(reviewId, 'facts_unavailable', 'workspace not found')
@@ -178,7 +220,7 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
       })
       const decision = evaluateAutoAcceptance(facts, deps.now())
       setReviewAutoDecision(deps.db, reviewId, decision)
-      return decision
+      return executeDecision(task, reviewId, decision)
     } catch (error) {
       return persistUnavailable(
         reviewId,

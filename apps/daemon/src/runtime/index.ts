@@ -563,7 +563,15 @@ export function createRuntime(deps: RuntimeDeps) {
     db: deps.db,
     config: deps.config,
     now,
+    newId,
     killSwitch: () => automationState.isKillSwitchOn(),
+    applyTransition: (taskId, event) =>
+      transitionRunnerHolder.value
+        ? transitionRunnerHolder.value.applyTransition(taskId, event)
+        : {
+            ok: false,
+            error: appError('runtime_not_ready', 'transition runner is not ready'),
+          },
     ...(deps.logger ? { logger: deps.logger } : {}),
   })
 

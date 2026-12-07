@@ -151,11 +151,13 @@ export function TaskHistory({
                         验收 · 退出码 {item.review.verifyExitCode}
                       </span>
                       <span className="text-muted">
-                        {item.review.verdict === 'approved'
-                          ? '通过'
-                          : item.review.verdict === 'rejected'
-                            ? '打回'
-                            : '待决定'}
+                        {item.review.decidedBy === 'auto'
+                          ? '自动通过'
+                          : item.review.verdict === 'approved'
+                            ? '通过'
+                            : item.review.verdict === 'rejected'
+                              ? '打回'
+                              : '待决定'}
                       </span>
                       {item.review.diffAvailable && onOpenDiff ? (
                         <Button
