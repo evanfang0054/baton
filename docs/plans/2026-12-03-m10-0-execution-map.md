@@ -56,5 +56,5 @@ M10-1 → M10-2 → M10-3 → M10-4 → M10-5
 - M10-1 plan：已完成（protocol/core/migration 0018；`pnpm verify` 全绿；code review PASS）。
 - M10-2 plan：已完成（diff captureFailed、AutoSignService dry-run、supervisor 接线；code review PASS）。
 - M10-3 plan：已完成（ReviewCard 一屏/证据折叠/理由预填、AC 编辑折叠；`pnpm verify` 全绿）。
-- M10-4 plan：进行中（daemon 代签执行 + digest）。
-- M10-5：待 M10-4 完成后创建。
+- M10-4 plan：已完成（代签执行、事务内审计与 `review.auto_decided`、digest、看板徽标；评审 Critical/Important 已修）。
+- M10-5：进行中（Playwright + ego-lite 证据与收口）。
