@@ -154,5 +154,84 @@ describe('digest service', () => {
       },
     ])
     expect(report.changes.autoAccepted).toBe(1)
+    const history = handle.runtime.supervisor.history(handle.seeded.workspaceId, 10)
+    expect(history.messages.at(-1)?.meta?.digest?.autoAccepted).toEqual([
+      {
+        taskId: handle.seeded.taskId,
+        title: 'demo',
+        reviewId: 'r-auto',
+        decidedAt: 1,
+        reasonSummary: '全部闸门通过',
+      },
+    ])
+  })
+
+  it('excludes auto-accepted reviews outside the digest window', () => {
+    const handle = setup()
+    const first = handle.runtime.digest.generate(handle.seeded.workspaceId, 'manual')
+    const windowEnd = (first?.payload as { windowEnd: number }).windowEnd
+    handle.database.db.transaction((tx) => {
+      insertReview(tx, {
+        id: 'r-auto-old',
+        taskId: handle.seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: '',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+      updateReviewVerdict(tx, 'r-auto-old', 'approved', windowEnd - 1, 'auto')
+    })
+    setReviewAutoDecision(handle.database.db, 'r-auto-old', {
+      decision: 'auto_approve',
+      gate: null,
+      reasons: [],
+      evaluatedAt: windowEnd - 1,
+      policyVersion: 'v1',
+      contractId: null,
+      contractVersion: null,
+      contractRevision: null,
+      reportHash: null,
+    })
+
+    const notice = handle.runtime.digest.generate(handle.seeded.workspaceId, 'manual')
+    const report = notice?.payload as DigestReport
+    expect(report.autoAccepted).toEqual([])
+    expect(report.changes.autoAccepted).toBe(0)
+  })
+
+  it('excludes delivery tasks from auto-accepted digest entries', () => {
+    const handle = setup()
+    handle.database.raw
+      .prepare('update task set delivery_id = ? where id = ?')
+      .run('d1', handle.seeded.taskId)
+    handle.database.db.transaction((tx) => {
+      insertReview(tx, {
+        id: 'r-auto-delivery',
+        taskId: handle.seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: '',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+      updateReviewVerdict(tx, 'r-auto-delivery', 'approved', 1, 'auto')
+    })
+    setReviewAutoDecision(handle.database.db, 'r-auto-delivery', {
+      decision: 'auto_approve',
+      gate: null,
+      reasons: [],
+      evaluatedAt: 1,
+      policyVersion: 'v1',
+      contractId: null,
+      contractVersion: null,
+      contractRevision: null,
+      reportHash: null,
+    })
+
+    const notice = handle.runtime.digest.generate(handle.seeded.workspaceId, 'manual')
+    const report = notice?.payload as DigestReport
+    expect(report.autoAccepted).toEqual([])
+    expect(report.changes.autoAccepted).toBe(0)
   })
 })

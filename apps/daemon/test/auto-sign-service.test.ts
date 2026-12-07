@@ -304,14 +304,22 @@ describe('auto sign service dry-run', () => {
     expect(calls).toEqual([
       {
         taskId: handle.seeded.taskId,
-        event: { type: 'approve', reviewId: 'r1', decidedBy: 'auto' },
+        event: {
+          type: 'approve',
+          reviewId: 'r1',
+          decidedBy: 'auto',
+          autoSignAudit: {
+            action: 'review.auto_approve',
+            detail: expect.objectContaining({
+              taskId: handle.seeded.taskId,
+              reviewId: 'r1',
+              authority: 'auto-acceptance',
+            }),
+            event: { decision: 'auto_approve', gate: null, reasons: [] },
+          },
+        },
       },
     ])
-    expect(
-      handle.database.raw
-        .prepare("select action from audit where action = 'review.auto_approve'")
-        .get(),
-    ).toBeTruthy()
   })
 
   it('does not approve a human decision even with applyTransition', () => {
@@ -348,5 +356,72 @@ describe('auto sign service dry-run', () => {
         .prepare("select action from audit where action = 'review.auto_approve'")
         .get(),
     ).toBeUndefined()
+  })
+
+  it('runs the real transition and writes the audit atomically', () => {
+    const { handle } = fixture()
+    const service = createAutoSignService({
+      db: handle.database.db,
+      config: handle.config,
+      now: handle.now,
+      newId: handle.newId,
+      killSwitch: () => false,
+      applyTransition: handle.runtime.applyTransition,
+    })
+    const decision = service.evaluate(handle.seeded.taskId, 'r1')
+    expect(decision?.decision).toBe('auto_approve')
+    expect(getTask(handle.database.db, handle.seeded.taskId)?.status).toBe('done')
+    expect(getReview(handle.database.db, 'r1')?.decidedBy).toBe('auto')
+    const audit = handle.database.raw
+      .prepare("select detail_json from audit where action = 'review.auto_approve'")
+      .get() as { detail_json: string } | undefined
+    expect(JSON.parse(audit?.detail_json ?? '{}')).toMatchObject({
+      taskId: handle.seeded.taskId,
+      reviewId: 'r1',
+      authority: 'auto-acceptance',
+    })
+    const wsRow = handle.database.raw
+      .prepare("select payload_json from ws_event where type = 'review.auto_decided'")
+      .get() as { payload_json: string } | undefined
+    expect(JSON.parse(wsRow?.payload_json ?? '{}')).toMatchObject({
+      taskId: handle.seeded.taskId,
+      reviewId: 'r1',
+      decision: 'auto_approve',
+      gate: null,
+      reasons: [],
+      decidedBy: 'auto',
+    })
+  })
+
+  it('revalidates a persisted auto_approve before executing', () => {
+    const { handle } = fixture()
+    serviceFor(handle).evaluate(handle.seeded.taskId, 'r1')
+    writeFileSync(
+      join(handle.root, handle.seeded.relPath, '.baton/policy.json'),
+      JSON.stringify({ autopilot: { enabled: true }, autoAcceptance: { enabled: false } }),
+    )
+    const calls: string[] = []
+    const service = createAutoSignService({
+      db: handle.database.db,
+      config: handle.config,
+      now: handle.now,
+      newId: handle.newId,
+      killSwitch: () => false,
+      applyTransition: (taskId, event) => {
+        calls.push(`${taskId}:${event.type}`)
+        return {
+          ok: true,
+          taskId,
+          status: 'done',
+          previousStatus: 'review',
+          retryCount: 0,
+          waitingReason: null,
+          events: [],
+        }
+      },
+    })
+    const decision = service.evaluate(handle.seeded.taskId, 'r1')
+    expect(decision?.reasons).toContain('auto_acceptance_off')
+    expect(calls).toEqual([])
   })
 })

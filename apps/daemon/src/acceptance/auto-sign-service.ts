@@ -95,39 +95,73 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
     return decision
   }
 
-  function executeDecision(
-    task: Task,
-    reviewId: string,
-    decision: AutoAcceptanceDecision,
-  ): AutoAcceptanceDecision {
-    if (decision.decision !== 'auto_approve' || !deps.applyTransition || task.status !== 'review') {
-      return decision
-    }
-    const outcome = deps.applyTransition(task.id, {
-      type: 'approve',
-      reviewId,
-      decidedBy: 'auto',
-    })
+  function auditSkip(reviewId: string, decision: AutoAcceptanceDecision, code: string): void {
+    if (!deps.applyTransition) return
     deps.db.transaction((tx) =>
       insertAudit(tx, {
         id: deps.newId(),
         ts: deps.now(),
         actor: 'daemon',
-        action: outcome.ok ? 'review.auto_approve' : 'review.auto_sign_skipped',
+        action: 'review.auto_sign_skipped',
         detail: {
-          taskId: task.id,
           reviewId,
+          authority: 'auto-acceptance',
           gate: decision.gate,
           reasons: decision.reasons,
           policyVersion: decision.policyVersion,
-          contractId: decision.contractId,
-          contractVersion: decision.contractVersion,
-          contractRevision: decision.contractRevision,
           reportHash: decision.reportHash,
-          ...(outcome.ok ? {} : { code: outcome.error.code }),
+          code,
         },
       }),
     )
+  }
+
+  function executeDecision(
+    task: Task,
+    reviewId: string,
+    decision: AutoAcceptanceDecision,
+  ): AutoAcceptanceDecision {
+    if (decision.decision !== 'auto_approve' || !deps.applyTransition) {
+      return decision
+    }
+    if (task.status !== 'review') {
+      auditSkip(reviewId, decision, 'not_review')
+      return decision
+    }
+    const auditDetail = {
+      taskId: task.id,
+      reviewId,
+      authority: 'auto-acceptance',
+      gate: decision.gate,
+      reasons: decision.reasons,
+      policyVersion: decision.policyVersion,
+      contractId: decision.contractId,
+      contractVersion: decision.contractVersion,
+      contractRevision: decision.contractRevision,
+      reportHash: decision.reportHash,
+    }
+    const outcome = deps.applyTransition(task.id, {
+      type: 'approve',
+      reviewId,
+      decidedBy: 'auto',
+      // 成功审计必须与 approve 同事务；失败时 approve 不落库，再单独写 skipped。
+      autoSignAudit: {
+        action: 'review.auto_approve',
+        detail: auditDetail,
+        event: { decision: 'auto_approve', gate: decision.gate, reasons: decision.reasons },
+      },
+    })
+    if (!outcome.ok) {
+      deps.db.transaction((tx) =>
+        insertAudit(tx, {
+          id: deps.newId(),
+          ts: deps.now(),
+          actor: 'daemon',
+          action: 'review.auto_sign_skipped',
+          detail: { ...auditDetail, code: outcome.error.code },
+        }),
+      )
+    }
     return decision
   }
 
@@ -138,9 +172,19 @@ export function createAutoSignService(deps: AutoSignServiceDeps): AutoSignServic
     // 只评估当前轮 review；过期 review 的 facts 会混入新合同，必须 fail-closed。
     if (getReviewByTask(deps.db, taskId)?.id !== reviewId) return null
     // 人已经决定后不再写一份可能相反的 dry-run 决策，避免 UI 误读。
-    if (review.verdict !== null) return null
-    // 一个 review 只评估一次；已有决策仍要尝试执行代签（Plan 4）。
-    if (review.autoDecision) return executeDecision(task, reviewId, review.autoDecision)
+    if (review.verdict !== null) {
+      if (review.autoDecision?.decision === 'auto_approve') {
+        auditSkip(reviewId, review.autoDecision, 'already_decided')
+      }
+      return null
+    }
+    // 已有 auto_approve 且允许执行时重新评估，避免开关/kill switch/红线变化后 fail-open。
+    if (
+      review.autoDecision &&
+      !(review.autoDecision.decision === 'auto_approve' && deps.applyTransition)
+    ) {
+      return review.autoDecision
+    }
 
     const workspace = getWorkspace(deps.db, task.workspaceId)
     if (!workspace) return persistUnavailable(reviewId, 'facts_unavailable', 'workspace not found')

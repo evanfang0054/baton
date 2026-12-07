@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AttentionItem } from './attention.js'
+import { DigestAutoAcceptedRef } from './automation.js'
 import { Id, Timestamp } from './common.js'
 import { Engine, TaskStatus } from './enums.js'
 import { AppError } from './errors.js'
@@ -104,6 +105,7 @@ export const SupervisorDigestMeta = z
     trigger: z.enum(['manual', 'schedule', 'attention']),
     generatedAt: Timestamp,
     items: z.array(AttentionItem).max(20),
+    autoAccepted: z.array(DigestAutoAcceptedRef).max(20).optional(),
   })
   .strict()
 export type SupervisorDigestMeta = z.infer<typeof SupervisorDigestMeta>

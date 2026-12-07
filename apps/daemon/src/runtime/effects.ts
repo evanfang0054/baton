@@ -168,6 +168,37 @@ export function planAndApplyEffects(tx: Tx, ctx: EffectContext, effects: TaskEff
         })
         break
       }
+      case 'auditAutoSign': {
+        insertAudit(tx, {
+          id: ctx.newId(),
+          ts: ctx.now,
+          actor: 'daemon',
+          action: effect.action,
+          detail: {
+            ...effect.detail,
+            taskId: ctx.task.id,
+            reviewId: effect.reviewId,
+          },
+        })
+        // 只推原因摘要；与 approve 同事务，客户端断线重放也能拿到。
+        if (effect.event) {
+          plan.events.push(
+            ctx.eventStore.appendWs(tx, {
+              type: 'review.auto_decided',
+              payload: {
+                taskId: ctx.task.id,
+                reviewId: effect.reviewId,
+                decision: effect.event.decision,
+                gate: effect.event.gate,
+                reasons: effect.event.reasons,
+                decidedBy: 'auto',
+              },
+              ts: ctx.now,
+            }),
+          )
+        }
+        break
+      }
       case 'appendFeedback': {
         appendTaskFeedback(tx, ctx.task.id, effect.feedback, MAX_FEEDBACK_CHARS, ctx.now)
         break

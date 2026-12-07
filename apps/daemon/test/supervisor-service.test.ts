@@ -737,6 +737,30 @@ describe('supervisor service', () => {
     ).toEqual({ n: 1 })
   })
 
+  it('reports auto acceptance instead of waiting for a human when the target is done', () => {
+    const engine: SupervisorEngine = {
+      async run() {
+        throw new Error('unused')
+      },
+    }
+    const { database, seeded, service } = setup(engine, {
+      trusted: true,
+      evaluateAutoAcceptance: (taskId) => {
+        if (taskId === seeded.taskId) {
+          database.raw.prepare("update task set status = 'done' where id = ?").run(taskId)
+        }
+      },
+    })
+    const targetOrigin = seedSupervisorReview(database, seeded)
+    const verifierTaskId = seedVerifierTask(database, seeded, targetOrigin, 'PASS')
+
+    service.observeTask({ taskId: verifierTaskId, status: 'review', waitingReason: null })
+
+    const messages = service.history(seeded.workspaceId, 50).messages
+    expect(messages.at(-1)?.content).toContain('已自动通过验收')
+    expect(messages.some((message) => message.content.includes('任务仍在待验收'))).toBe(false)
+  })
+
   it('does not record a recommendation when the target already left review', () => {
     const engine: SupervisorEngine = {
       async run() {

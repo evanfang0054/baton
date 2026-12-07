@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AutoAcceptanceGate, AutoAcceptanceReason } from './acceptance-auto.js'
 import { DiffStat, Id } from './common.js'
 import { ContextInjection } from './context.js'
 import { SessionOutcome } from './enums.js'
@@ -49,6 +50,21 @@ export const TaskTransitionEvent = z
       reviewId: Id,
       /** 谁做的决定；缺省按人审处理，自动代签显式传 auto。 */
       decidedBy: z.enum(['human', 'auto']).optional(),
+      /** 自动代签审计；由 daemon 在 approve 同一事务内落库。 */
+      autoSignAudit: z
+        .object({
+          action: z.enum(['review.auto_approve', 'review.auto_sign_skipped']),
+          detail: z.record(z.string(), z.unknown()),
+          /** 供 WS review.auto_decided 使用的原因摘要；只有 approve 需要。 */
+          event: z
+            .object({
+              decision: z.literal('auto_approve'),
+              gate: AutoAcceptanceGate.nullable(),
+              reasons: z.array(AutoAcceptanceReason).max(32),
+            })
+            .optional(),
+        })
+        .optional(),
       /** verify 失败/跳过或显式填理由时的覆盖审计；由 daemon 在同一事务内落库。 */
       override: z
         .object({

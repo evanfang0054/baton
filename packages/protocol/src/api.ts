@@ -167,6 +167,8 @@ export const TaskSummary = Task.extend({
   attention: Attention,
   waitingSince: Timestamp.nullable(),
   acceptance: TaskAcceptanceSummary.nullable().default(null),
+  /** 最近一次 review 是否由自动验收通过；看板「自动通过」徽标用。 */
+  autoAccepted: z.boolean().optional(),
 })
 export type TaskSummary = z.infer<typeof TaskSummary>
 

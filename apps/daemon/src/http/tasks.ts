@@ -56,12 +56,18 @@ export function registerTaskRoutes(app: FastifyInstance, deps: TaskRoutesDeps): 
       deps.db,
       rows.map((task) => task.id),
     )
-    const tasks = rows.map((task) => ({
-      ...task,
-      attention: attentionFor(task.status, task.waitingReason),
-      waitingSince: waitingSinceFor(task),
-      acceptance: acceptance.get(task.id) ?? null,
-    }))
+    const tasks = rows.map((task) => {
+      const review = getReviewByTask(deps.db, task.id)
+      return {
+        ...task,
+        attention: attentionFor(task.status, task.waitingReason),
+        waitingSince: waitingSinceFor(task),
+        acceptance: acceptance.get(task.id) ?? null,
+        ...(review?.decidedBy === 'auto' && review.verdict === 'approved'
+          ? { autoAccepted: true }
+          : {}),
+      }
+    })
     return TaskListResponse.parse({ tasks })
   })
 
