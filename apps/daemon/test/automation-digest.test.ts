@@ -151,10 +151,12 @@ describe('digest service', () => {
         reviewId: 'r-auto',
         decidedAt: 1,
         reasonSummary: '全部闸门通过',
+        taskStatus: 'todo',
       },
     ])
     expect(report.changes.autoAccepted).toBe(1)
     const history = handle.runtime.supervisor.history(handle.seeded.workspaceId, 10)
+    expect(history.messages.at(-1)?.meta?.digest?.autoAcceptedTotal).toBe(1)
     expect(history.messages.at(-1)?.meta?.digest?.autoAccepted).toEqual([
       {
         taskId: handle.seeded.taskId,
@@ -162,6 +164,7 @@ describe('digest service', () => {
         reviewId: 'r-auto',
         decidedAt: 1,
         reasonSummary: '全部闸门通过',
+        taskStatus: 'todo',
       },
     ])
   })

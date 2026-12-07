@@ -62,12 +62,17 @@ export const DigestTaskRef = z.object({
 })
 export type DigestTaskRef = z.infer<typeof DigestTaskRef>
 
+export const DIGEST_AUTO_ACCEPTED_MAX = 20
+export const DIGEST_AUTO_ACCEPTED_REASON_MAX = 200
+
 export const DigestAutoAcceptedRef = z.object({
   taskId: Id,
   title: z.string().min(1),
   reviewId: Id,
   decidedAt: Timestamp,
-  reasonSummary: z.string().max(200),
+  reasonSummary: z.string().max(DIGEST_AUTO_ACCEPTED_REASON_MAX),
+  /** 生成汇报时的任务状态；历史消息用它区分“仍可撤回”和“已被 reopen”。 */
+  taskStatus: TaskStatus.optional(),
 })
 export type DigestAutoAcceptedRef = z.infer<typeof DigestAutoAcceptedRef>
 
@@ -107,7 +112,7 @@ export const DigestReport = z.object({
     autoDenied: z.number().int().nonnegative(),
     autoAccepted: z.number().int().nonnegative().default(0),
   }),
-  autoAccepted: z.array(DigestAutoAcceptedRef).max(20).default([]),
+  autoAccepted: z.array(DigestAutoAcceptedRef).max(DIGEST_AUTO_ACCEPTED_MAX).default([]),
   attention: DigestAttention.default(() => ({
     items: [],
     counts: { approval: 0, reply: 0, review: 0, failed: 0, stale: 0 },

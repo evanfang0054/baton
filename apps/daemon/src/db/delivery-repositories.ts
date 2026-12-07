@@ -7,7 +7,7 @@ import type {
   Delivery,
   Playbook,
 } from '@baton/protocol'
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, isNull } from 'drizzle-orm'
 import { annotation, artifact, canvas, delivery } from './schema.js'
 import type { Db, Tx } from './types.js'
 
@@ -296,6 +296,16 @@ export function listWorkspaceAnnotations(
     .orderBy(desc(annotation.createdAt))
     .all()
     .map(toAnnotation)
+}
+
+/** 自动验收只关心任务维度的 open 标注数量，直接下推到 SQL，避免拉全 workspace。 */
+export function countOpenTaskAnnotations(db: Db, taskId: string): number {
+  const row = db
+    .select({ count: count() })
+    .from(annotation)
+    .where(and(eq(annotation.taskId, taskId), eq(annotation.status, 'open')))
+    .get()
+  return row?.count ?? 0
 }
 
 export function deleteAnnotation(tx: Tx, id: string): boolean {

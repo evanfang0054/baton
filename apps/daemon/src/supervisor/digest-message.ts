@@ -44,5 +44,6 @@ export function buildDigestMeta(input: {
     generatedAt: input.report.generatedAt,
     items: input.report.attention.items,
     autoAccepted: input.report.autoAccepted,
+    autoAcceptedTotal: input.report.changes.autoAccepted,
   })
 }

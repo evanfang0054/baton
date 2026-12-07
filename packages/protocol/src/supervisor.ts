@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { AttentionItem } from './attention.js'
-import { DigestAutoAcceptedRef } from './automation.js'
+import { DIGEST_AUTO_ACCEPTED_MAX, DigestAutoAcceptedRef } from './automation.js'
 import { Id, Timestamp } from './common.js'
 import { Engine, TaskStatus } from './enums.js'
 import { AppError } from './errors.js'
@@ -105,7 +105,9 @@ export const SupervisorDigestMeta = z
     trigger: z.enum(['manual', 'schedule', 'attention']),
     generatedAt: Timestamp,
     items: z.array(AttentionItem).max(20),
-    autoAccepted: z.array(DigestAutoAcceptedRef).max(20).optional(),
+    autoAccepted: z.array(DigestAutoAcceptedRef).max(DIGEST_AUTO_ACCEPTED_MAX).optional(),
+    /** 窗口内自动通过总数；autoAccepted 只是截断后的展示列表。 */
+    autoAcceptedTotal: z.number().int().nonnegative().optional(),
   })
   .strict()
 export type SupervisorDigestMeta = z.infer<typeof SupervisorDigestMeta>

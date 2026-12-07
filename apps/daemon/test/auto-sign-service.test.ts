@@ -255,24 +255,14 @@ describe('auto sign service dry-run', () => {
     expect(getReview(handle.database.db, 'r1')?.autoDecision?.evaluatedAt).toBe(first?.evaluatedAt)
   })
 
-  it('blocks after a reopen recorded in status history', () => {
+  it('blocks after a reopen recorded in the audit log', () => {
     const { handle } = fixture()
     handle.database.raw
       .prepare(
-        `insert into ws_event (id, type, payload_json, ts, task_id)
-         values (?, 'task.status', ?, 1, ?)`,
+        `insert into audit (id, ts, actor, action, detail_json)
+         values (?, 1, 'user', 'task.reopen', ?)`,
       )
-      .run(
-        'evt-reopen',
-        JSON.stringify({
-          taskId: handle.seeded.taskId,
-          status: 'todo',
-          previousStatus: 'done',
-          retryCount: 0,
-          updatedAt: 1,
-        }),
-        handle.seeded.taskId,
-      )
+      .run('audit-reopen', JSON.stringify({ taskId: handle.seeded.taskId }))
     const decision = serviceFor(handle).evaluate(handle.seeded.taskId, 'r1')
     expect(decision?.reasons).toContain('prior_human_decision')
   })

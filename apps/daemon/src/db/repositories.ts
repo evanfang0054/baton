@@ -1190,6 +1190,43 @@ export function getReviewByTask(db: Db, taskId: string): Review | null {
   return row ? toReview(row) : null
 }
 
+export interface ReviewFlag {
+  taskId: string
+  verdict: ReviewVerdict | null
+  decidedBy: Review['decidedBy']
+  autoDecision: AutoAcceptanceDecision | null
+}
+
+/**
+ * 任务列表只需要“最新一轮 review 的结论”，不要为每个任务读整行 diff/verify 输出。
+ * 按 rowid 倒序保留每个 task 的第一条。
+ */
+export function listLatestReviewFlags(db: Db, taskIds: string[]): Map<string, ReviewFlag> {
+  const flags = new Map<string, ReviewFlag>()
+  if (taskIds.length === 0) return flags
+  const rows = db
+    .select({
+      taskId: review.taskId,
+      verdict: review.verdict,
+      decidedBy: review.decidedBy,
+      autoDecisionJson: review.autoDecisionJson,
+    })
+    .from(review)
+    .where(inArray(review.taskId, taskIds))
+    .orderBy(desc(sql`rowid`))
+    .all()
+  for (const row of rows) {
+    if (flags.has(row.taskId)) continue
+    flags.set(row.taskId, {
+      taskId: row.taskId,
+      verdict: row.verdict as ReviewVerdict | null,
+      decidedBy: (row.decidedBy as Review['decidedBy']) ?? null,
+      autoDecision: parseAutoDecision(row.autoDecisionJson),
+    })
+  }
+  return flags
+}
+
 export function getReview(db: Db, id: string): Review | null {
   const row = db.select().from(review).where(eq(review.id, id)).get()
   return row ? toReview(row) : null
@@ -1208,7 +1245,19 @@ export function getReviewDiff(db: Db, id: string): DiffSnapshot | null {
     return null
   }
   try {
-    return DiffSnapshot.parse(JSON.parse(row.diffJson))
+    const raw: unknown = JSON.parse(row.diffJson)
+    const snapshot = DiffSnapshot.parse(raw)
+    // M10 之前的失败快照没有 captureFailed 字段；zod 默认 false 会把它误判成“干净 diff”。
+    // 旧数据无法区分“真 0 改动”和“git 读取失败”，按 fail-closed 处理。
+    if (
+      snapshot.files.length === 0 &&
+      typeof raw === 'object' &&
+      raw !== null &&
+      !('captureFailed' in raw)
+    ) {
+      return { ...snapshot, captureFailed: true }
+    }
+    return snapshot
   } catch {
     return null
   }
@@ -1378,6 +1427,22 @@ export function listAudit(
     .limit(filter.limit)
     .all()
     .map(toAudit)
+}
+
+/** reopen 是只追加审计；不要依赖有上限的 status history 判断 fail-closed。 */
+export function hasTaskReopenAudit(db: Db, taskId: string): boolean {
+  const row = db
+    .select({ id: audit.id })
+    .from(audit)
+    .where(
+      and(
+        eq(audit.action, 'task.reopen'),
+        sql`json_extract(${audit.detailJson}, '$.taskId') = ${taskId}`,
+      ),
+    )
+    .limit(1)
+    .get()
+  return Boolean(row)
 }
 
 /** 计划应用时取回原始用户消息，避免把计划文本再塞进 action payload。 */

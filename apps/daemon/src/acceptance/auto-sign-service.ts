@@ -9,16 +9,16 @@ import {
 import type { Config } from '../config.js'
 import { getAcceptanceResponse } from '../acceptance/report-service.js'
 import { hashPolicy } from '../automation/version.js'
-import { listAnnotations, listWorkspaceAnnotations } from '../db/delivery-repositories.js'
+import { countOpenTaskAnnotations, listAnnotations } from '../db/delivery-repositories.js'
 import {
   getReview,
   getReviewByTask,
   getReviewDiff,
   getTaskDetail,
   getWorkspace,
+  hasTaskReopenAudit,
   insertAudit,
   listReviewsByTask,
-  listTaskStatusHistory,
   setReviewAutoDecision,
 } from '../db/repositories.js'
 import type { Db } from '../db/types.js'
@@ -48,20 +48,13 @@ function hasPriorHumanDecision(db: Db, taskId: string): boolean {
   )
   if (priorHumanReview) return true
 
-  // reopen 的 transition 落在 todo（不是 queued）；用 previousStatus 识别 done/cancelled → todo/queued。
-  return listTaskStatusHistory(db, taskId, 1000).items.some(
-    (item) =>
-      (item.status === 'todo' || item.status === 'queued') &&
-      (item.previousStatus === 'done' || item.previousStatus === 'cancelled'),
-  )
+  // reopen 的 transition 落在 todo（不是 queued）；用只追加审计识别 done/cancelled → todo/queued。
+  return hasTaskReopenAudit(db, taskId)
 }
 
 function countOpenAnnotationsForTask(db: Db, task: Task): number {
   if (task.deliveryId) return 0
-  return listWorkspaceAnnotations(db, {
-    workspaceId: task.workspaceId,
-    status: 'open',
-  }).filter((annotation) => annotation.taskId === task.id).length
+  return countOpenTaskAnnotations(db, task.id)
 }
 
 function countOpenDeliveryAnnotations(db: Db, task: Task): number {

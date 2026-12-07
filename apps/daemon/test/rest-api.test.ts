@@ -8,6 +8,7 @@ import type { TestApp } from './helpers/app.js'
 import { buildTestApp } from './helpers/app.js'
 import {
   insertReview,
+  setReviewAutoDecision,
   updateReviewDiff,
   updateReviewVerdict,
   updateTaskState,
@@ -181,6 +182,17 @@ describe('REST API', () => {
         decidedAt: null,
       })
       updateReviewVerdict(tx, 'r-auto', 'approved', 1, 'auto')
+    })
+    setReviewAutoDecision(handle.database.db, 'r-auto', {
+      decision: 'auto_approve',
+      gate: 'verifier',
+      reasons: [],
+      evaluatedAt: 1,
+      policyVersion: 'v1',
+      contractId: null,
+      contractVersion: null,
+      contractRevision: null,
+      reportHash: null,
     })
 
     const response = await app.inject({

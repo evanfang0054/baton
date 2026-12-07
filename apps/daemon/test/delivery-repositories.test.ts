@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  countOpenTaskAnnotations,
   getAnnotation,
   getArtifact,
   getCanvasByDelivery,
@@ -16,6 +17,7 @@ import {
   updateAnnotation,
 } from '../src/db/delivery-repositories.js'
 import { createOrm, migrateDb, openDb } from '../src/db/index.js'
+import { seedTask } from './helpers/db.js'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -104,6 +106,53 @@ describe('delivery repositories', () => {
     })
     expect(getAnnotation(db, 'an1')).toMatchObject({ note: '改好了', status: 'resolved' })
 
+    raw.close()
+  })
+
+  it('counts only open annotations attached to the task', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'baton-delivery-'))
+    dirs.push(dir)
+    const raw = openDb(join(dir, 'baton.db'))
+    migrateDb(raw)
+    const db = createOrm(raw)
+    const seeded = seedTask(raw)
+    db.transaction((tx) => {
+      insertAnnotation(tx, {
+        id: 'an-task-open',
+        workspaceId: seeded.workspaceId,
+        deliveryId: null,
+        stageKey: null,
+        targetNodeIds: [],
+        targetArtifactId: null,
+        note: 'open',
+        strokesJson: '[]',
+        bbox: { x: 0, y: 0, w: 10, h: 10 },
+        imagePath: '.baton/annotations/an-task-open.png',
+        status: 'open',
+        taskId: seeded.taskId,
+        createdAt: 1,
+        updatedAt: 1,
+        resolvedAt: null,
+      })
+      insertAnnotation(tx, {
+        id: 'an-task-resolved',
+        workspaceId: seeded.workspaceId,
+        deliveryId: null,
+        stageKey: null,
+        targetNodeIds: [],
+        targetArtifactId: null,
+        note: 'resolved',
+        strokesJson: '[]',
+        bbox: { x: 0, y: 0, w: 10, h: 10 },
+        imagePath: '.baton/annotations/an-task-resolved.png',
+        status: 'resolved',
+        taskId: seeded.taskId,
+        createdAt: 1,
+        updatedAt: 1,
+        resolvedAt: 2,
+      })
+    })
+    expect(countOpenTaskAnnotations(db, seeded.taskId)).toBe(1)
     raw.close()
   })
 })

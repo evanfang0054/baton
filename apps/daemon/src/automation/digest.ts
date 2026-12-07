@@ -1,5 +1,10 @@
 import { attentionFor, buildAttentionItems, buildDigest, waitingSinceFor } from '@baton/core'
-import { Notice, type DigestReport } from '@baton/protocol'
+import {
+  DIGEST_AUTO_ACCEPTED_MAX,
+  DIGEST_AUTO_ACCEPTED_REASON_MAX,
+  Notice,
+  type DigestReport,
+} from '@baton/protocol'
 import type { BroadcastEvent, EventStore } from '../db/event-store.js'
 import { listAcceptanceSummaries } from '../db/acceptance-repository.js'
 import {
@@ -113,7 +118,7 @@ export function createDigestService(deps: DigestServiceDeps): DigestService {
         review.decidedAt >= windowStart
       ) {
         autoAcceptedCount += 1
-        if (autoAccepted.length < 20) {
+        if (autoAccepted.length < DIGEST_AUTO_ACCEPTED_MAX) {
           autoAccepted.push({
             taskId: task.id,
             title: task.title,
@@ -122,7 +127,8 @@ export function createDigestService(deps: DigestServiceDeps): DigestService {
             reasonSummary: (review.autoDecision.reasons.length > 0
               ? review.autoDecision.reasons.join('、')
               : '全部闸门通过'
-            ).slice(0, 200),
+            ).slice(0, DIGEST_AUTO_ACCEPTED_REASON_MAX),
+            taskStatus: task.status,
           })
         }
       }

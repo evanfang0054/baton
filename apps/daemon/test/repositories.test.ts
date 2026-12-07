@@ -246,6 +246,88 @@ describe('repositories', () => {
     expect(repo.getReviewByTask(database.db, seeded.taskId)?.verdict).toBe('approved')
   })
 
+  it('summarizes the latest review flag per task without reading full rows', () => {
+    const database = db()
+    const seeded = seedTask(database.raw)
+    database.db.transaction((tx) => {
+      repo.insertReview(tx, {
+        id: 'review-old',
+        taskId: seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: 'old',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+      repo.insertReview(tx, {
+        id: 'review-new',
+        taskId: seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: 'new',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      })
+      repo.updateReviewVerdict(tx, 'review-new', 'approved', 2, 'auto')
+    })
+    repo.setReviewAutoDecision(database.db, 'review-new', {
+      decision: 'auto_approve',
+      gate: 'verifier',
+      reasons: [],
+      evaluatedAt: 2,
+      policyVersion: 'v1',
+      contractId: null,
+      contractVersion: null,
+      contractRevision: null,
+      reportHash: null,
+    })
+    const flags = repo.listLatestReviewFlags(database.db, [seeded.taskId])
+    expect(flags.get(seeded.taskId)).toMatchObject({
+      verdict: 'approved',
+      decidedBy: 'auto',
+      autoDecision: { decision: 'auto_approve' },
+    })
+  })
+
+  it('treats legacy empty diff snapshots without captureFailed as failed captures', () => {
+    const database = db()
+    const seeded = seedTask(database.raw)
+    database.db.transaction((tx) =>
+      repo.insertReview(tx, {
+        id: 'review-legacy',
+        taskId: seeded.taskId,
+        verdict: null,
+        verifyExitCode: 0,
+        verifyOutput: '',
+        diffStat: { filesChanged: 0, insertions: 0, deletions: 0 },
+        decidedAt: null,
+      }),
+    )
+    database.raw
+      .prepare('update review set diff_json = ? where id = ?')
+      .run(
+        JSON.stringify({ v: 1, capturedAt: 1, baseRef: 'HEAD', truncated: false, files: [] }),
+        'review-legacy',
+      )
+    expect(repo.getReviewDiff(database.db, 'review-legacy')?.captureFailed).toBe(true)
+  })
+
+  it('detects a reopen from the append-only audit table', () => {
+    const database = db()
+    const seeded = seedTask(database.raw)
+    database.db.transaction((tx) =>
+      repo.insertAudit(tx, {
+        id: 'audit-reopen',
+        ts: 1,
+        actor: 'user',
+        action: 'task.reopen',
+        detail: { taskId: seeded.taskId },
+      }),
+    )
+    expect(repo.hasTaskReopenAudit(database.db, seeded.taskId)).toBe(true)
+    expect(repo.hasTaskReopenAudit(database.db, 'other-task')).toBe(false)
+  })
+
   it('writes audit rows', () => {
     const database = db()
     database.db.transaction((tx) =>
