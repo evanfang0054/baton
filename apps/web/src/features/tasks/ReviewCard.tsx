@@ -1,6 +1,5 @@
 import {
   VERIFY_SKIPPED,
-  type AutoAcceptanceReason,
   type Node,
   type ReviewView,
   type TaskAcceptanceSummary,
@@ -12,77 +11,25 @@ import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../../stores/app'
 import { nodeTitle } from '../canvas/node-title'
 import { needsAcceptanceOverride } from './acceptance-gate'
+import { overridePromptFor, overrideReasonPrefill, whyMeText } from './review-reasons'
 import { DiffViewer } from './DiffViewer'
 import { useCommandAction } from './useCommandAction'
 import { verifyOutputClass } from './styles'
 
 const CONTEXT_TYPES = new Set<Node['type']>(['text', 'file', 'image', 'group', 'drawing'])
 
-const REASON_LABELS: Record<AutoAcceptanceReason, string> = {
-  auto_acceptance_off: '自动验收未开启',
-  workspace_untrusted: '工作区未信任',
-  autopilot_off: '自动驾驶未开启',
-  kill_switch: '全局暂停已开启',
-  not_review: '任务不在待验收',
-  verifier_task: '这是验收员任务',
-  delivery_task: '交付任务不代签',
-  prior_human_decision: '此前已有人审或重开',
-  worktree_missing: 'worktree 路径缺失',
-  verifier_incomplete: '验收员未完成',
-  acceptance_missing: '缺少验收项',
-  acceptance_not_all_pass: '验收项未全过',
-  verifier_not_pass: '验收员未通过',
-  verify_not_passed: '校验未通过',
-  verification_skipped: '未执行自动校验',
-  artifact_missing: '缺少必需产物',
-  open_annotations: '有未处理标注',
-  diff_unavailable: '改动证据不可用',
-  diff_too_large: '改动过大',
-  sensitive_path: '改动命中敏感路径',
-  dependency_change: '改动包含依赖清单',
-  migration_change: '改动包含迁移',
-  ci_change: '改动包含 CI 配置',
-  facts_unavailable: '验收事实不可用',
-  evaluation_error: '自动验收评估失败',
-}
-
-function whyMeText(decision: ReviewView['autoDecision']): string {
-  if (!decision) return '验收员初步验收进行中；你仍可先查看证据。'
-  if (decision.decision === 'auto_approve') return '自动验收条件已满足，等待系统处理。'
-  const labels = [...new Set(decision.reasons.map((reason) => REASON_LABELS[reason]))]
-  if (labels.length === 0) return '需要你最终确认。'
-  if (labels.length <= 5) return labels.join('；')
-  return `${labels.slice(0, 5).join('；')}；另有 ${labels.length - 5} 项`
-}
-
-function overrideReasonPrefill(
-  review: Pick<ReviewView, 'verifyExitCode'>,
-  acceptance: Pick<TaskAcceptanceSummary, 'counts'> | null,
-  decision: ReviewView['autoDecision'],
-): string {
-  const parts: string[] = []
-  if (review.verifyExitCode === VERIFY_SKIPPED) parts.push('自动校验未执行')
-  else if (review.verifyExitCode !== 0) parts.push(`校验未通过（exit ${review.verifyExitCode}）`)
-  if (!acceptance || acceptance.counts.total === 0) {
-    parts.push('没有验收项')
-  } else {
-    if (acceptance.counts.fail > 0) parts.push(`AC ${acceptance.counts.fail} 项未过`)
-    if (acceptance.counts.pending > 0) parts.push(`AC ${acceptance.counts.pending} 项待验`)
-  }
-  if (decision?.reasons.includes('verifier_not_pass')) parts.push('验收员未通过')
-  return `人确认：${parts.length > 0 ? parts.join('；') : '已检查证据'}，仍要通过。`
-}
-
 export function ReviewCard({
   review,
   acceptance = null,
   contextNodes,
   onDone,
+  readOnly = false,
 }: {
   review: ReviewView
   acceptance?: TaskAcceptanceSummary | null
   contextNodes?: Node[]
   onDone: () => Promise<void> | void
+  readOnly?: boolean
 }) {
   const [rejecting, setRejecting] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -105,14 +52,7 @@ export function ReviewCard({
   const verifySkipped = review.verifyExitCode === VERIFY_SKIPPED
   const needsOverride = needsAcceptanceOverride(review, acceptance)
   const withContext = attachContext && attachable.length > 0
-  const overridePrompt =
-    acceptance && acceptance.counts.total === 0
-      ? '还没有验收项，仍要直接通过吗？'
-      : acceptance && acceptance.counts.fail > 0
-        ? '仍有验收项未通过，仍要通过吗？'
-        : acceptance && acceptance.counts.pending > 0
-          ? '还有验收项待验证，仍要通过吗？'
-          : '校验未通过，仍要通过吗？'
+  const overridePrompt = overridePromptFor(acceptance, review.autoDecision)
   const overrideReasonMissing = needsOverride && overrideReason.trim().length === 0
   const missingArtifacts =
     action.errorCode === 'artifact_missing' &&
@@ -244,7 +184,7 @@ export function ReviewCard({
         <p className="mt-1 text-xs text-muted">这是验收员的初步建议，最终通过或打回由你决定。</p>
       </section>
 
-      {decided ? (
+      {readOnly ? null : decided ? (
         <p className="mt-3 text-sm text-muted">
           {review.verdict === 'approved' ? '已通过验收' : '已打回'}
         </p>

@@ -58,6 +58,7 @@ function actions(overrides: Partial<CanvasActions> = {}): CanvasActions {
     updateContent: vi.fn(),
     updateGroupCollapsed: vi.fn(),
     openTask: vi.fn(),
+    openAcceptance: vi.fn(),
     ...overrides,
   }
 }
@@ -189,25 +190,26 @@ describe('canvas nodes', () => {
     expect(updateContent).not.toHaveBeenCalled()
   })
 
-  it('renders a read-only review card and opens the task', () => {
+  it('renders the result summary and opens the acceptance card', () => {
     const node: ProtocolNode = {
       ...taskNode(),
       id: 'review:t1',
       type: 'review',
       data: { taskId: 't1' },
     }
-    const openTask = vi.fn()
+    const openAcceptance = vi.fn()
     renderNode(<ReviewCardNode {...props(node, { task, review, childCount: undefined })} />, {
-      openTask,
+      openAcceptance,
     })
-    expect(screen.getByText('待验收')).toBeInTheDocument()
-    expect(screen.getByText('初步验收：PASS')).toBeInTheDocument()
-    expect(screen.getByText('最终由你决定')).toBeInTheDocument()
+    expect(screen.getByText('待你验收')).toBeInTheDocument()
+    expect(screen.getByText('校验通过 · 等待验收项')).toBeInTheDocument()
+    expect(screen.getByText('校验 exit 0')).toBeInTheDocument()
+    expect(screen.getByText('无验收项')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '通过' })).not.toBeInTheDocument()
-    screen.getByRole('button', { name: '打开任务 登录页重构' }).click()
-    expect(openTask).toHaveBeenCalledWith('t1')
-    screen.getByRole('button', { name: '查看证据' }).click()
-    expect(openTask).toHaveBeenCalledTimes(2)
+    screen.getByRole('button', { name: '验收任务 登录页重构' }).click()
+    expect(openAcceptance).toHaveBeenCalledWith('t1')
+    screen.getByRole('button', { name: '验收' }).click()
+    expect(openAcceptance).toHaveBeenCalledTimes(2)
   })
 })
 

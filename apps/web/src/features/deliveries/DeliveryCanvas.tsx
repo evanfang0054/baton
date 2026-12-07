@@ -28,6 +28,7 @@ export function DeliveryCanvas({
   onSelectNode,
   onSelectNodes,
   onOpenTask,
+  onOpenTaskAcceptance,
   onOpenArtifact,
   onOpenDrawing,
   onOpenAnnotations,
@@ -46,6 +47,7 @@ export function DeliveryCanvas({
   onSelectNode: (nodeId: string | null) => void
   onSelectNodes: (nodes: Array<Pick<Node, 'id' | 'type'>>) => void
   onOpenTask: (taskId: string) => void
+  onOpenTaskAcceptance?: (taskId: string) => void
   onOpenArtifact: (artifact: Artifact) => void
   onOpenDrawing: (artifact: Artifact) => void
   onOpenAnnotations: () => void
@@ -89,6 +91,7 @@ export function DeliveryCanvas({
         onSelectNode={onSelectNode}
         onSelectNodes={onSelectNodes}
         onOpenTask={onOpenTask}
+        {...(onOpenTaskAcceptance ? { onOpenAcceptance: onOpenTaskAcceptance } : {})}
         onCreateDrawing={onCreateDrawing}
         onAnnotate={() => setAnnotating(true)}
         onOpenNode={(node) => {

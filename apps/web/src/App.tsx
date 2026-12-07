@@ -16,6 +16,7 @@ import { ArtifactViewerOverlay } from './features/overlays/ArtifactViewerOverlay
 import { ConfirmDialog } from './features/overlays/ConfirmDialog'
 import { previewQueue } from './features/drawings/preview-renderer'
 import { DrawingEditorOverlay } from './features/overlays/DrawingEditorOverlay'
+import { AcceptanceResultOverlay } from './features/overlays/AcceptanceResultOverlay'
 import { StageSceneOverlay } from './features/overlays/StageSceneOverlay'
 import { RealtimeProvider } from './features/realtime/RealtimeProvider'
 import { RightPanel } from './features/right-panel/RightPanel'
@@ -257,6 +258,9 @@ function AppShell() {
   const openTask = (taskId: string) => {
     setTask(taskId)
     setOverlay({ kind: 'stage', taskId })
+  }
+  const openTaskAcceptance = (taskId: string) => {
+    setOverlay({ kind: 'reviewCard', taskId })
   }
   const openArtifact = (artifactId: string) => {
     if (activeDeliveryId) setOverlay({ kind: 'artifact', deliveryId: activeDeliveryId, artifactId })
@@ -612,6 +616,7 @@ function AppShell() {
                 onSelectNode={setSelectedNode}
                 onSelectNodes={setSelection}
                 onOpenTask={openTask}
+                onOpenTaskAcceptance={openTaskAcceptance}
                 onOpenArtifact={(artifact) => openArtifact(artifact.id)}
                 onOpenDrawing={(artifact) =>
                   setOverlay({
@@ -720,6 +725,16 @@ function AppShell() {
       />
       {!isMobile && overlay?.kind === 'stage' ? (
         <StageSceneOverlay taskId={overlay.taskId} onClose={() => setOverlay(null)} />
+      ) : null}
+      {!isMobile && overlay?.kind === 'reviewCard' ? (
+        <AcceptanceResultOverlay
+          taskId={overlay.taskId}
+          onClose={() => setOverlay(null)}
+          onOpenDetails={() => {
+            setTask(overlay.taskId)
+            setOverlay({ kind: 'stage', taskId: overlay.taskId })
+          }}
+        />
       ) : null}
       {overlay?.kind === 'artifact'
         ? (() => {

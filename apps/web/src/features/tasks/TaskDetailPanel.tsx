@@ -3,7 +3,6 @@ import type {
   SessionEventRecord,
   SessionEventsResponse,
   TaskAcceptanceResponse,
-  TaskAcceptanceSummary,
   TaskDetailResponse,
 } from '@baton/protocol'
 import { Button } from '@heroui/react/button'
@@ -14,6 +13,8 @@ import { invalidateTaskQueries, queryKeys } from '../../lib/query'
 import { useAppStore } from '../../stores/app'
 import { mergeSessionPage } from '../realtime/session-cache'
 import { AcceptanceEditor } from './AcceptanceEditor'
+import { AcceptanceResultCard } from './AcceptanceResultCard'
+import { toAcceptanceSummary } from './acceptance-summary'
 import { AcceptanceReport } from './AcceptanceReport'
 import { ApprovalCard } from './ApprovalCard'
 import { ContextTimeline } from './ContextTimeline'
@@ -263,21 +264,13 @@ function DetailContent({
   const needsApproval = detail.attention === 'needs_approval'
   const [historyDiffReviewId, setHistoryDiffReviewId] = useState<string | null>(null)
   const [editingAcceptance, setEditingAcceptance] = useState(false)
-  useEffect(() => setEditingAcceptance(false), [task.id])
-  const acceptanceSummary: TaskAcceptanceSummary | null = acceptance
-    ? {
-        contractId: acceptance.contract.id,
-        version: acceptance.contract.version,
-        revision: acceptance.contract.revision,
-        status: acceptance.contract.status,
-        counts: acceptance.report.acceptance.counts,
-        verdict: acceptance.report.acceptance.verdict,
-        topFailures: acceptance.items
-          .filter((item) => item.status === 'fail' || item.status === 'pending')
-          .slice(0, 1)
-          .map((item) => ({ text: item.text, evidence: item.evidence })),
-      }
-    : null
+  const [showDetails, setShowDetails] = useState(false)
+  useEffect(() => {
+    setEditingAcceptance(false)
+    setShowDetails(false)
+  }, [task.id])
+  const hideDetails = task.status === 'review' && !showDetails
+  const acceptanceSummary = toAcceptanceSummary(acceptance)
 
   return (
     <>
@@ -287,132 +280,157 @@ function DetailContent({
         waitingSince={detail.waitingSince}
         {...(onOpenScene ? { onOpenScene } : {})}
       />
-      {mobile ? (
-        <MobileCollapsible title="上下文与来源">
-          <div className="flex flex-col gap-2">
-            <ContextTimeline
-              snapshot={task.context}
-              invalid={detail.contextInvalid}
-              targetNodeId={task.nodeId}
-              knownNodeIds={knownNodeIds}
-              onSelectNode={onSelectNode}
-            />
-            <TaskOriginCard origin={task.origin} invalid={detail.originInvalid} />
-          </div>
-        </MobileCollapsible>
-      ) : (
-        <>
-          <ContextTimeline
-            snapshot={task.context}
-            invalid={detail.contextInvalid}
-            targetNodeId={task.nodeId}
-            knownNodeIds={knownNodeIds}
-            onSelectNode={onSelectNode}
-          />
-          <TaskOriginCard origin={task.origin} invalid={detail.originInvalid} />
-        </>
-      )}
-      {mobile ? (
-        <MobileCollapsible title="自动化记录">
-          <TaskAutomationCard taskId={task.id} />
-        </MobileCollapsible>
-      ) : (
-        <TaskAutomationCard taskId={task.id} />
-      )}
-      {detail.lastFailure ? (
-        mobile ? (
-          <MobileCollapsible title="最近失败">
-            <TaskFailureCard failure={detail.lastFailure} />
-          </MobileCollapsible>
-        ) : (
-          <TaskFailureCard failure={detail.lastFailure} />
-        )
+      {task.status === 'review' && detail.review ? (
+        <AcceptanceResultCard
+          task={task}
+          review={detail.review}
+          acceptance={acceptanceSummary}
+          contextNodes={contextNodes}
+          onDone={onDone}
+          onOpenDetails={() => setShowDetails(true)}
+        />
       ) : null}
-
-      <WorktreeCard
-        taskId={task.id}
-        worktreePath={task.worktreePath}
-        canCleanup={!mobile && ['review', 'done', 'cancelled', 'failed'].includes(task.status)}
-        onDone={onDone}
-      />
-
-      <div data-section="acceptance" className="flex shrink-0 flex-col gap-2">
-        {acceptanceError ? <p className="text-sm text-muted">验收证据暂不可用</p> : null}
-        {acceptance ? <AcceptanceReport report={acceptance.report} /> : null}
-        {task.status === 'review' && acceptance && !mobile ? (
-          <div className="flex flex-col gap-2">
-            <Button
-              size="sm"
-              variant="tertiary"
-              onPress={() => setEditingAcceptance((value) => !value)}
-            >
-              {editingAcceptance ? '收起验收项' : '修改验收项'}
-            </Button>
-            {editingAcceptance ? (
-              <AcceptanceEditor
-                taskId={task.id}
-                contract={acceptance.contract}
-                items={acceptance.items}
-                disabled={acceptance.contract.status !== 'draft'}
-                onSaved={onDone}
-              />
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-
-      <TaskHistory taskId={task.id} onOpenDiff={setHistoryDiffReviewId} />
-      {historyDiffReviewId ? (
-        <DiffViewer reviewId={historyDiffReviewId} onClose={() => setHistoryDiffReviewId(null)} />
-      ) : null}
-
-      {task.status === 'waiting_input' && needsApproval ? (
-        pendingApprovals.length > 0 ? (
-          <div className="flex shrink-0 flex-col gap-2">
-            {pendingApprovals.map((approval) =>
-              approval.request.toolName === 'AskUserQuestion' ? (
-                <QuestionCard key={approval.id} approval={approval} onDone={onDone} />
-              ) : (
-                <ApprovalCard key={approval.id} approval={approval} onDone={onDone} />
-              ),
-            )}
-          </div>
-        ) : (
-          <p className="shrink-0 text-sm text-muted">等待审批记录同步…</p>
-        )
-      ) : null}
-
-      {task.status === 'waiting_input' && detail.attention === 'needs_reply' ? (
-        <div className="flex shrink-0 flex-col gap-2">
-          {blockedOutcome ? (
-            <section
-              aria-label="等待你回复的原因"
-              className="rounded-lg border border-warning bg-warning/10 p-3"
-            >
-              <h3 className="text-xs font-medium text-warning">
-                {blockedOutcome.outcome === 'blocked' ? 'Agent 需要你回复' : '任务已停止'}
-              </h3>
-              <p className="mt-1 whitespace-pre-wrap break-words text-xs text-foreground">
-                {blockedOutcome.reason}
-              </p>
-            </section>
-          ) : null}
-          <ReplyComposer taskId={task.id} onDone={onDone} />
+      {task.status === 'review' ? (
+        <div className="flex shrink-0 justify-end">
+          <Button size="sm" variant="tertiary" onPress={() => setShowDetails((value) => !value)}>
+            {showDetails ? '收起详情' : '查看完整详情'}
+          </Button>
         </div>
       ) : null}
+      {hideDetails ? null : (
+        <div className="contents">
+          {mobile ? (
+            <MobileCollapsible title="上下文与来源">
+              <div className="flex flex-col gap-2">
+                <ContextTimeline
+                  snapshot={task.context}
+                  invalid={detail.contextInvalid}
+                  targetNodeId={task.nodeId}
+                  knownNodeIds={knownNodeIds}
+                  onSelectNode={onSelectNode}
+                />
+                <TaskOriginCard origin={task.origin} invalid={detail.originInvalid} />
+              </div>
+            </MobileCollapsible>
+          ) : (
+            <>
+              <ContextTimeline
+                snapshot={task.context}
+                invalid={detail.contextInvalid}
+                targetNodeId={task.nodeId}
+                knownNodeIds={knownNodeIds}
+                onSelectNode={onSelectNode}
+              />
+              <TaskOriginCard origin={task.origin} invalid={detail.originInvalid} />
+            </>
+          )}
+          {mobile ? (
+            <MobileCollapsible title="自动化记录">
+              <TaskAutomationCard taskId={task.id} />
+            </MobileCollapsible>
+          ) : (
+            <TaskAutomationCard taskId={task.id} />
+          )}
+          {detail.lastFailure ? (
+            mobile ? (
+              <MobileCollapsible title="最近失败">
+                <TaskFailureCard failure={detail.lastFailure} />
+              </MobileCollapsible>
+            ) : (
+              <TaskFailureCard failure={detail.lastFailure} />
+            )
+          ) : null}
 
-      {task.status === 'review' ? (
-        detail.review ? (
-          <ReviewCard
-            review={detail.review}
-            acceptance={acceptanceSummary}
-            contextNodes={contextNodes}
+          <WorktreeCard
+            taskId={task.id}
+            worktreePath={task.worktreePath}
+            canCleanup={!mobile && ['review', 'done', 'cancelled', 'failed'].includes(task.status)}
             onDone={onDone}
           />
-        ) : (
-          <p className="shrink-0 text-sm text-muted">等待验收记录同步…</p>
-        )
-      ) : null}
+
+          <div data-section="acceptance" className="flex shrink-0 flex-col gap-2">
+            {acceptanceError ? <p className="text-sm text-muted">验收证据暂不可用</p> : null}
+            {acceptance ? <AcceptanceReport report={acceptance.report} /> : null}
+            {task.status === 'review' && acceptance && !mobile ? (
+              <div className="flex flex-col gap-2">
+                <Button
+                  size="sm"
+                  variant="tertiary"
+                  onPress={() => setEditingAcceptance((value) => !value)}
+                >
+                  {editingAcceptance ? '收起验收项' : '修改验收项'}
+                </Button>
+                {editingAcceptance ? (
+                  <AcceptanceEditor
+                    taskId={task.id}
+                    contract={acceptance.contract}
+                    items={acceptance.items}
+                    disabled={acceptance.contract.status !== 'draft'}
+                    onSaved={onDone}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
+          <TaskHistory taskId={task.id} onOpenDiff={setHistoryDiffReviewId} />
+          {historyDiffReviewId ? (
+            <DiffViewer
+              reviewId={historyDiffReviewId}
+              onClose={() => setHistoryDiffReviewId(null)}
+            />
+          ) : null}
+
+          {task.status === 'waiting_input' && needsApproval ? (
+            pendingApprovals.length > 0 ? (
+              <div className="flex shrink-0 flex-col gap-2">
+                {pendingApprovals.map((approval) =>
+                  approval.request.toolName === 'AskUserQuestion' ? (
+                    <QuestionCard key={approval.id} approval={approval} onDone={onDone} />
+                  ) : (
+                    <ApprovalCard key={approval.id} approval={approval} onDone={onDone} />
+                  ),
+                )}
+              </div>
+            ) : (
+              <p className="shrink-0 text-sm text-muted">等待审批记录同步…</p>
+            )
+          ) : null}
+
+          {task.status === 'waiting_input' && detail.attention === 'needs_reply' ? (
+            <div className="flex shrink-0 flex-col gap-2">
+              {blockedOutcome ? (
+                <section
+                  aria-label="等待你回复的原因"
+                  className="rounded-lg border border-warning bg-warning/10 p-3"
+                >
+                  <h3 className="text-xs font-medium text-warning">
+                    {blockedOutcome.outcome === 'blocked' ? 'Agent 需要你回复' : '任务已停止'}
+                  </h3>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-xs text-foreground">
+                    {blockedOutcome.reason}
+                  </p>
+                </section>
+              ) : null}
+              <ReplyComposer taskId={task.id} onDone={onDone} />
+            </div>
+          ) : null}
+
+          {task.status === 'review' ? (
+            detail.review ? (
+              <ReviewCard
+                review={detail.review}
+                acceptance={acceptanceSummary}
+                contextNodes={contextNodes}
+                onDone={onDone}
+                readOnly
+              />
+            ) : (
+              <p className="shrink-0 text-sm text-muted">等待验收记录同步…</p>
+            )
+          ) : null}
+        </div>
+      )}
 
       <HandoffButton taskId={task.id} workspaceId={workspaceId} status={task.status} />
 
@@ -430,46 +448,48 @@ function DetailContent({
         <p className="shrink-0 text-sm text-muted">任务已结束。</p>
       ) : null}
 
-      <div
-        data-testid="transcript-section"
-        className={
-          mobile
-            ? 'flex h-[45vh] min-h-64 flex-col border-t border-separator pt-3'
-            : 'flex min-h-64 flex-1 flex-col border-t border-separator pt-3'
-        }
-      >
-        <div className="mb-2 flex shrink-0 items-center gap-2">
-          <span className="text-xs text-muted">会话</span>
-          <select
-            aria-label="会话"
-            value={activeSessionId ?? ''}
-            onChange={(event) => onSelectSession(event.target.value)}
-            className="h-8 min-w-0 flex-1 rounded-lg border border-separator bg-background px-2 text-xs text-foreground"
-            disabled={detail.sessions.length === 0}
-          >
-            {detail.sessions.length === 0 ? <option value="">暂无会话</option> : null}
-            {detail.sessions.map((session, index) => (
-              <option key={session.id} value={session.id}>
-                会话 {index + 1} · {sessionStatusLabel(session.status)}
-              </option>
-            ))}
-          </select>
-        </div>
-        {hasMore ? (
-          <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-            <p className="text-xs text-muted">还有更多会话记录未加载</p>
-            <Button
-              variant="tertiary"
-              isDisabled={loadMorePending}
-              onPress={onLoadMore}
-              className="shrink-0"
+      {hideDetails ? null : (
+        <div
+          data-testid="transcript-section"
+          className={
+            mobile
+              ? 'flex h-[45vh] min-h-64 flex-col border-t border-separator pt-3'
+              : 'flex min-h-64 flex-1 flex-col border-t border-separator pt-3'
+          }
+        >
+          <div className="mb-2 flex shrink-0 items-center gap-2">
+            <span className="text-xs text-muted">会话</span>
+            <select
+              aria-label="会话"
+              value={activeSessionId ?? ''}
+              onChange={(event) => onSelectSession(event.target.value)}
+              className="h-8 min-w-0 flex-1 rounded-lg border border-separator bg-background px-2 text-xs text-foreground"
+              disabled={detail.sessions.length === 0}
             >
-              加载更多
-            </Button>
+              {detail.sessions.length === 0 ? <option value="">暂无会话</option> : null}
+              {detail.sessions.map((session, index) => (
+                <option key={session.id} value={session.id}>
+                  会话 {index + 1} · {sessionStatusLabel(session.status)}
+                </option>
+              ))}
+            </select>
           </div>
-        ) : null}
-        <Transcript key={activeSessionId ?? 'none'} events={events} loading={eventsLoading} />
-      </div>
+          {hasMore ? (
+            <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+              <p className="text-xs text-muted">还有更多会话记录未加载</p>
+              <Button
+                variant="tertiary"
+                isDisabled={loadMorePending}
+                onPress={onLoadMore}
+                className="shrink-0"
+              >
+                加载更多
+              </Button>
+            </div>
+          ) : null}
+          <Transcript key={activeSessionId ?? 'none'} events={events} loading={eventsLoading} />
+        </div>
+      )}
     </>
   )
 }
